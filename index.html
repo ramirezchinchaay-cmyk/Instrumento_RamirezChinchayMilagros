@@ -1,0 +1,3438 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Generador Inteligente de Instrumentos de Investigación – UNASAM</title>
+
+  <!-- Google Fonts: Inter y Poppins -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Poppins', 'sans-serif'],
+          },
+          colors: {
+            unasam: {
+              deep: '#123B68',
+              blue: '#1769AA',
+              cyan: '#35BDEB',
+              light: '#E7F6FC',
+              ice: '#F3FAFE',
+              slate: '#64748B',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- SheetJS (Excel .xlsx / .xls) -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <!-- PapaParse (CSV) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  <!-- Mammoth (DOCX text/table extraction) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+
+  <style>
+    :root {
+      --unasam-deep: #123B68;
+      --unasam-blue: #1769AA;
+      --unasam-cyan: #35BDEB;
+      --unasam-light: #E7F6FC;
+      --unasam-ice: #F3FAFE;
+      --unasam-slate: #64748B;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #F3FAFE;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+
+    .dark body {
+      background-color: #0b1625;
+      color: #f1f5f9;
+    }
+
+    h1, h2, h3, h4, .font-display {
+      font-family: 'Poppins', sans-serif;
+    }
+
+    /* Gradientes institucionales UNASAM */
+    .btn-unasam-primary {
+      background: linear-gradient(135deg, #123B68 0%, #1769AA 60%, #2484c6 100%);
+      color: #FFFFFF;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 4px 14px -2px rgba(23, 105, 170, 0.35);
+    }
+    .btn-unasam-primary:hover {
+      background: linear-gradient(135deg, #1769AA 0%, #35BDEB 100%);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px -2px rgba(53, 189, 235, 0.45);
+    }
+    .btn-unasam-primary:active {
+      transform: translateY(0);
+    }
+
+    .btn-unasam-accent {
+      background: linear-gradient(135deg, #1769AA 0%, #35BDEB 100%);
+      color: #FFFFFF;
+      transition: all 0.25s ease;
+    }
+    .btn-unasam-accent:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+
+    /* Tarjeta Likert Horizontal estricta 5 -> 4 -> 3 -> 2 -> 1 */
+    .likert-card {
+      transition: all 0.25s ease;
+      border: 2px solid #cbd5e1;
+      background-color: #FFFFFF;
+    }
+    .dark .likert-card {
+      background-color: #132338;
+      border-color: #263d5c;
+    }
+    .likert-card:hover {
+      border-color: #35BDEB;
+      box-shadow: 0 10px 25px -5px rgba(23, 105, 170, 0.12);
+    }
+    .likert-card.active {
+      border-color: #1769AA;
+      background-color: #E7F6FC;
+      box-shadow: 0 10px 25px -5px rgba(23, 105, 170, 0.22);
+    }
+    .dark .likert-card.active {
+      border-color: #35BDEB;
+      background-color: #163354;
+    }
+
+    .likert-circle {
+      width: 48px;
+      height: 48px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Poppins', sans-serif;
+      font-weight: 700;
+      font-size: 1.125rem;
+      border: 2px solid #1769AA;
+      background-color: #FFFFFF;
+      color: #123B68;
+      transition: all 0.2s ease;
+    }
+    .dark .likert-circle {
+      background-color: #0f1e31;
+      border-color: #35BDEB;
+      color: #E7F6FC;
+    }
+    .likert-card.active .likert-circle {
+      background: linear-gradient(135deg, #123B68, #1769AA);
+      color: #FFFFFF;
+      border-color: #123B68;
+      box-shadow: 0 4px 10px rgba(18, 59, 104, 0.28);
+    }
+    .dark .likert-card.active .likert-circle {
+      background: linear-gradient(135deg, #1769AA, #35BDEB);
+      color: #FFFFFF;
+      border-color: #35BDEB;
+    }
+
+    /* Scrollbar estilizada */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #1769AA;
+    }
+
+    /* Estilos de impresión para PDF académico limpio */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #printable-instrument-area, #printable-instrument-area * {
+        visibility: visible;
+      }
+      #printable-instrument-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: #FFFFFF !important;
+        color: #000000 !important;
+        padding: 15mm !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      table {
+        page-break-inside: auto;
+      }
+      tr {
+        page-break-inside: avoid;
+        page-break-after: auto;
+      }
+    }
+
+    .fade-in {
+      animation: fadeIn 0.28s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- TOAST / NOTIFICACIONES NO INTRUSIVAS -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- MODAL DE CONFIRMACIÓN PERSONALIZADO (Sin usar window.confirm) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl fade-in">
+      <div class="flex items-start gap-4">
+        <div class="w-11 h-11 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+        </div>
+        <div class="flex-1">
+          <h3 id="confirm-title" class="text-lg font-bold text-slate-900 dark:text-white">Confirmar acción</h3>
+          <p id="confirm-message" class="text-sm text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">¿Está seguro de realizar esta acción?</p>
+        </div>
+      </div>
+      <div class="mt-6 flex justify-end gap-3">
+        <button id="confirm-cancel-btn" class="px-4 py-2.5 rounded-xl text-sm font-medium border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Cancelar</button>
+        <button id="confirm-ok-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-700 text-white shadow-sm transition">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: MI HISTORIAL DE INSTRUMENTOS -->
+  <div id="history-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/65 backdrop-blur-sm p-3 sm:p-6">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl max-w-5xl w-full max-h-[90vh] flex flex-col shadow-2xl fade-in">
+      <div class="p-5 sm:p-6 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4 bg-gradient-to-r from-[#123B68] to-[#1769AA] text-white rounded-t-2xl">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center">
+            <i data-lucide="folder-kanban" class="w-5 h-5 text-[#35BDEB]"></i>
+          </div>
+          <div>
+            <h2 class="text-lg sm:text-xl font-bold">Mi historial de instrumentos</h2>
+            <p class="text-xs text-sky-100">Almacenamiento local persistente en navegador (IndexedDB / LocalStorage)</p>
+          </div>
+        </div>
+        <button onclick="closeModal('history-modal')" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition" aria-label="Cerrar historial">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Barra de búsqueda y filtros -->
+      <div class="p-4 sm:p-5 bg-[#F3FAFE] dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="relative sm:col-span-2">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
+          <input type="text" id="history-search" oninput="renderHistoryList()" placeholder="Buscar por título del instrumento, investigación o autor..." class="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-[#1769AA] outline-none" />
+        </div>
+        <div>
+          <select id="history-filter-status" onchange="renderHistoryList()" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-[#1769AA] outline-none">
+            <option value="all">Todos los estados</option>
+            <option value="Completado">Completados</option>
+            <option value="En proceso">En proceso</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="history-list-container" class="p-5 overflow-y-auto flex-1 grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Tarjetas generadas dinámicamente -->
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PANEL DE AYUDA METODOLÓGICA -->
+  <div id="help-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/65 backdrop-blur-sm p-3 sm:p-6">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl fade-in">
+      <div class="p-5 sm:p-6 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-gradient-to-r from-[#123B68] to-[#1769AA] text-white rounded-t-2xl">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center">
+            <i data-lucide="book-open-check" class="w-5 h-5 text-[#35BDEB]"></i>
+          </div>
+          <div>
+            <h2 class="text-lg sm:text-xl font-bold">Guía y Orientación Metodológica</h2>
+            <p class="text-xs text-sky-100">Referencia académica ilustrativa (no sustituye el criterio del asesor de tesis)</p>
+          </div>
+        </div>
+        <button onclick="closeModal('help-modal')" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-6 overflow-y-auto space-y-5 text-sm leading-relaxed">
+        <div class="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 flex items-start gap-3">
+          <i data-lucide="info" class="w-5 h-5 shrink-0 mt-0.5 text-amber-600"></i>
+          <p><strong>Nota metodológica:</strong> Los ejemplos presentados en esta guía son estrictamente ilustrativos y están separados de los datos reales de su proyecto. Toda validación científica requiere juicio de expertos y pruebas piloto (ej. Alfa de Cronbach / Omega de McDonald).</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F3FAFE] dark:bg-slate-800/50">
+            <h3 class="font-bold text-[#123B68] dark:text-[#35BDEB] text-base mb-1">1. ¿Qué es una Variable?</h3>
+            <p class="text-slate-600 dark:text-slate-300">Propiedad, característica o fenómeno observable que puede variar y ser medido en una investigación (ej. <em>Clima organizacional</em>, <em>Desempeño laboral</em>).</p>
+          </div>
+          <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F3FAFE] dark:bg-slate-800/50">
+            <h3 class="font-bold text-[#123B68] dark:text-[#35BDEB] text-base mb-1">2. ¿Qué es una Dimensión?</h3>
+            <p class="text-slate-600 dark:text-slate-300">Componente o sub-aspecto teórico en que se descompone una variable compleja para facilitar su medición (ej. Dimensión <em>Liderazgo</em>, <em>Comunicación interna</em>).</p>
+          </div>
+          <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F3FAFE] dark:bg-slate-800/50">
+            <h3 class="font-bold text-[#123B68] dark:text-[#35BDEB] text-base mb-1">3. ¿Qué es un Indicador?</h3>
+            <p class="text-slate-600 dark:text-slate-300">Evidencia empírica concreta y observable que permite medir una dimensión (ej. <em>Frecuencia de retroalimentación</em>, <em>Claridad de metas</em>).</p>
+          </div>
+          <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F3FAFE] dark:bg-slate-800/50">
+            <h3 class="font-bold text-[#123B68] dark:text-[#35BDEB] text-base mb-1">4. ¿Qué es un Ítem?</h3>
+            <p class="text-slate-600 dark:text-slate-300">Reactivo, enunciado o pregunta específica formulada al encuestado para captar el dato del indicador.</p>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-700">
+          <h3 class="font-bold text-[#123B68] dark:text-[#35BDEB] text-base mb-2">5. Redacción adecuada de ítems y Escala Likert (5 a 1)</h3>
+          <ul class="list-disc pl-5 space-y-1.5 text-slate-600 dark:text-slate-300">
+            <li>Exprese <strong>una sola idea por enunciado</strong>; evite preguntas dobles con conectores ambiguos ("y/o").</li>
+            <li>Utilice lenguaje claro, directo y acorde al nivel cultural de la unidad de análisis.</li>
+            <li>En esta plataforma, las alternativas se disponen de izquierda a derecha en orden descendente de intensidad: <strong>5 (Mayor acuerdo/frecuencia) → 4 → 3 → 2 → 1 (Menor acuerdo/frecuencia)</strong>.</li>
+            <li>Al tabular en SPSS o R, mantenga la correspondencia numérica exacta (5 a 1) asignada en la matriz.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: IMPORTACIÓN MASIVA DE ÍTEMS EN ETAPA 2 -->
+  <div id="bulk-items-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/65 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl max-w-2xl w-full p-6 shadow-2xl fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-[#123B68] dark:text-white flex items-center gap-2">
+          <i data-lucide="clipboard-paste" class="w-5 h-5 text-[#1769AA]"></i>
+          Pegar o Importar Ítems Masivamente
+        </h3>
+        <button onclick="closeModal('bulk-items-modal')" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-600 dark:text-slate-300 mb-3">Pegue una lista de enunciados desde Word o Excel (un ítem por línea). Se eliminarán automáticamente numeraciones iniciales como "1.", "2)" o "-".</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+        <div>
+          <label class="block text-xs font-semibold mb-1">Dimensión destino</label>
+          <select id="bulk-target-dimension" onchange="updateBulkIndicatorSelect()" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Indicador destino (opcional)</label>
+          <select id="bulk-target-indicator" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800"></select>
+        </div>
+      </div>
+      <textarea id="bulk-items-textarea" rows="7" placeholder="Ejemplo:&#10;1. La institución comunica oportunamente sus objetivos estratégicos.&#10;2. Los canales internos facilitan la coordinación entre áreas.&#10;3. Recibo retroalimentación clara sobre el cumplimiento de mis funciones." class="w-full p-3.5 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-[#F3FAFE] dark:bg-slate-800 focus:ring-2 focus:ring-[#1769AA] outline-none"></textarea>
+      <div class="mt-4 flex justify-end gap-3">
+        <button onclick="closeModal('bulk-items-modal')" class="px-4 py-2 rounded-xl text-sm border border-slate-300 dark:border-slate-600">Cancelar</button>
+        <button onclick="processBulkItemsImport()" class="btn-unasam-primary px-5 py-2 rounded-xl text-sm font-semibold">Agregar Ítems</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ENCABEZADO INSTITUCIONAL UNASAM -->
+  <header class="bg-gradient-to-r from-[#123B68] via-[#154f88] to-[#1769AA] text-white shadow-lg border-b border-[#35BDEB]/30 sticky top-0 z-40 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <!-- Identidad Institucional y Escudo configurable -->
+        <div class="flex items-center gap-3.5">
+          <div class="relative group shrink-0">
+            <label for="logo-upload-input" title="Clic para cargar logotipo oficial de la UNASAM" class="cursor-pointer block w-14 h-14 rounded-2xl bg-white/95 p-1.5 shadow-md border-2 border-[#35BDEB] flex items-center justify-center overflow-hidden hover:scale-105 transition">
+              <img id="institutional-logo-img" src="" alt="Logotipo UNASAM" class="hidden w-full h-full object-contain" />
+              <!-- Emblema académico neutro por defecto si no se ha cargado archivo oficial -->
+              <div id="institutional-logo-placeholder" class="flex flex-col items-center justify-center text-[#123B68] text-center">
+                <i data-lucide="graduation-cap" class="w-6 h-6 text-[#1769AA]"></i>
+                <span class="text-[8px] font-extrabold tracking-tight leading-none mt-0.5">UNASAM</span>
+              </div>
+            </label>
+            <input type="file" id="logo-upload-input" accept="image/*" class="hidden" onchange="handleLogoUpload(event)" />
+          </div>
+
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#35BDEB]/20 text-[#E7F6FC] border border-[#35BDEB]/40">
+                Universidad Nacional Santiago Antúnez de Mayolo
+              </span>
+              <span class="text-[11px] font-medium text-sky-200 hidden sm:inline">• Escuela Profesional de Administración</span>
+            </div>
+            <h1 class="text-lg sm:text-xl lg:text-2xl font-bold tracking-tight text-white mt-0.5">
+              Generador Inteligente de Instrumentos de Investigación
+            </h1>
+            <p class="text-xs text-sky-100/90 hidden md:block">
+              Crea, organiza y exporta instrumentos de recolección de datos con estructura metodológica, escalas Likert y formatos listos para aplicar.
+            </p>
+          </div>
+        </div>
+
+        <!-- Barra de herramientas del encabezado -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Indicador real de guardado automático local -->
+          <div id="autosave-badge" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs font-medium text-sky-100" title="Persistencia automática en almacenamiento local del navegador">
+            <span id="autosave-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="autosave-text">Guardado local activo</span>
+          </div>
+
+          <button onclick="saveCurrentToHistory(true)" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold flex items-center gap-1.5 transition" title="Guardar versión en historial local">
+            <i data-lucide="save" class="w-4 h-4 text-[#35BDEB]"></i>
+            <span>Guardar en historial</span>
+          </button>
+
+          <button onclick="openHistoryModal()" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold flex items-center gap-1.5 transition">
+            <i data-lucide="history" class="w-4 h-4 text-[#35BDEB]"></i>
+            <span>Historial</span>
+          </button>
+
+          <button onclick="loadDemoProjectWithConfirm()" class="px-3 py-2 rounded-xl bg-[#35BDEB]/25 hover:bg-[#35BDEB]/35 border border-[#35BDEB]/50 text-white text-xs font-semibold flex items-center gap-1.5 transition" title="Cargar proyecto ilustrativo de demostración">
+            <i data-lucide="sparkles" class="w-4 h-4 text-[#35BDEB]"></i>
+            <span>Proyecto de Ejemplo</span>
+          </button>
+
+          <button onclick="openModal('help-modal')" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition" title="Ayuda metodológica">
+            <i data-lucide="help-circle" class="w-4 h-4"></i>
+          </button>
+
+          <button onclick="toggleDarkMode()" id="theme-toggle-btn" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition" title="Cambiar tema claro / oscuro">
+            <i data-lucide="moon" class="w-4 h-4"></i>
+          </button>
+
+          <button onclick="createNewProjectWithConfirm()" class="px-3 py-2 rounded-xl bg-white text-[#123B68] hover:bg-[#E7F6FC] text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
+            <i data-lucide="file-plus-2" class="w-4 h-4 text-[#1769AA]"></i>
+            <span>Nuevo registro</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- NAVEGACIÓN POR 7 ETAPAS (6 principales + Escala Likert dedicada) -->
+    <div class="bg-[#0e2f54]/95 border-t border-white/10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 overflow-x-auto">
+        <nav id="stages-stepper" class="flex items-center justify-between gap-2 min-w-[820px]" aria-label="Etapas del generador">
+          <!-- Renderizado dinámicamente por JS -->
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- BANNER DE PROYECTO DE DEMOSTRACIÓN (Visible solo cuando se carga el ejemplo) -->
+  <div id="demo-banner" class="hidden bg-amber-500/15 border-b border-amber-500/30 text-amber-900 dark:text-amber-200 px-4 py-2 text-xs no-print">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="px-2 py-0.5 rounded bg-amber-500 text-white font-bold uppercase text-[10px]">Modo Demostración</span>
+        <span>Está visualizando un <strong>instrumento académico de ejemplo</strong> (2 variables, 3 dimensiones c/u, 2 indicadores c/u, ítems, escala Likert 5-1, consentimiento y sociodemográficos).</span>
+      </div>
+      <button onclick="createNewProjectWithConfirm()" class="underline font-semibold hover:text-amber-700 dark:hover:text-white">Limpiar y crear mi propio instrumento</button>
+    </div>
+  </div>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- Barra superior de resumen rápido -->
+    <div class="mb-6 bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4 no-print">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-[#E7F6FC] dark:bg-slate-800 text-[#1769AA] dark:text-[#35BDEB] flex items-center justify-center font-bold">
+          <span id="current-stage-badge">1</span>
+        </div>
+        <div>
+          <h2 id="current-stage-title" class="text-base sm:text-lg font-bold text-[#123B68] dark:text-white">Etapa 1. Configuración y carga del instrumento</h2>
+          <p id="current-stage-desc" class="text-xs text-slate-500 dark:text-slate-400">Defina los datos generales o importe su matriz de operacionalización.</p>
+        </div>
+      </div>
+
+      <!-- Contador dinámico en tiempo real -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <div class="px-3.5 py-2 rounded-xl bg-[#F3FAFE] dark:bg-slate-800 border border-[#35BDEB]/30 text-xs sm:text-sm font-semibold text-[#123B68] dark:text-sky-200 flex items-center gap-2">
+          <i data-lucide="layers" class="w-4 h-4 text-[#1769AA] dark:text-[#35BDEB]"></i>
+          <span id="live-metrics-summary">Variables: 0 | Dimensiones: 0 | Ítems: 0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- ETAPA 1: CONFIGURACIÓN Y CARGA -->
+    <!-- ===================================================================== -->
+    <section id="stage-1" class="stage-panel space-y-6 fade-in">
+      <!-- Bloque de Carga / Importación Inteligente -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-sm border border-slate-200/80 dark:border-slate-800">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-[#1769AA] dark:text-[#35BDEB]">Importación asistida</span>
+            <h3 class="text-lg font-bold text-[#123B68] dark:text-white mt-0.5">Cargar archivo o pegar matriz de operacionalización</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Extrae únicamente los elementos presentes en su archivo (.xlsx, .csv, .docx, .txt) o tabla pegada, sin inventar variables ni ítems.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <label for="file-import-input" class="btn-unasam-accent px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer flex items-center gap-2 shadow-sm">
+              <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+              <span>Subir Archivo (.xlsx, .csv, .docx, .txt)</span>
+            </label>
+            <input type="file" id="file-import-input" accept=".xlsx,.xls,.csv,.docx,.txt" class="hidden" onchange="handleDocumentUpload(event)" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
+              Pegar tabla de operacionalización (desde Excel o Word con columnas: Variable | Definición | Dimensión | Indicador | Ítem)
+            </label>
+            <textarea id="raw-matrix-paste" rows="5" placeholder="Pegue aquí las filas de su matriz de operacionalización (separadas por tabulaciones o '|')..." class="w-full p-3.5 text-xs sm:text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-[#F3FAFE] dark:bg-slate-800/70 focus:ring-2 focus:ring-[#1769AA] outline-none"></textarea>
+            <div class="mt-3 flex flex-wrap gap-2">
+              <button onclick="parsePastedMatrix()" class="btn-unasam-primary px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5">
+                <i data-lucide="cpu" class="w-4 h-4"></i>
+                <span>Detectar estructura de la tabla</span>
+              </button>
+              <button onclick="document.getElementById('raw-matrix-paste').value=''; document.getElementById('parsed-preview-box').classList.add('hidden');" class="px-3.5 py-2 rounded-xl text-xs border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">
+                Limpiar cuadro
+              </button>
+            </div>
+          </div>
+
+          <!-- Panel de revisión previa de datos detectados -->
+          <div id="parsed-preview-box" class="hidden rounded-xl border-2 border-[#35BDEB]/50 bg-[#E7F6FC]/50 dark:bg-slate-800/80 p-4 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <h4 class="text-sm font-bold text-[#123B68] dark:text-[#35BDEB] flex items-center gap-1.5">
+                  <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i>
+                  Estructura detectada para revisión
+                </h4>
+                <span id="parsed-stats-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#1769AA] text-white"></span>
+              </div>
+              <div id="parsed-items-list" class="max-h-40 overflow-y-auto space-y-2 text-xs pr-1"></div>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-700 flex justify-end gap-2">
+              <button onclick="document.getElementById('parsed-preview-box').classList.add('hidden')" class="px-3 py-1.5 rounded-lg text-xs border border-slate-300 dark:border-slate-600">Descartar</button>
+              <button onclick="applyParsedStructureToProject()" class="btn-unasam-primary px-4 py-1.5 rounded-lg text-xs font-semibold">Aplicar al instrumento</button>
+            </div>
+          </div>
+
+          <!-- Guía rápida si aún no hay datos pegados -->
+          <div id="import-guide-box" class="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-4 bg-slate-50/70 dark:bg-slate-800/40 flex flex-col justify-center">
+            <h4 class="text-sm font-bold text-[#123B68] dark:text-slate-200 mb-1.5 flex items-center gap-2">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4 text-[#1769AA]"></i>
+              ¿Cómo funciona el detector metodológico?
+            </h4>
+            <ul class="text-xs text-slate-600 dark:text-slate-400 space-y-1.5 list-disc pl-4">
+              <li>Puede subir un archivo <strong>Excel (.xlsx)</strong> o <strong>CSV</strong> con columnas de Variables, Dimensiones, Indicadores e Ítems.</li>
+              <li>También puede seleccionar celdas en su tabla de Word/Excel, copiarlas (<kbd class="px-1.5 py-0.5 bg-white dark:bg-slate-700 rounded border">Ctrl+C</kbd>) y pegarlas a la izquierda.</li>
+              <li>El sistema agrupará jerárquicamente sin alterar ni inventar términos, permitiéndole revisar antes de incorporar.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Formulario de Configuración General del Instrumento -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-sm border border-slate-200/80 dark:border-slate-800">
+        <h3 class="text-lg font-bold text-[#123B68] dark:text-white mb-4 flex items-center gap-2">
+          <i data-lucide="sliders-horizontal" class="w-5 h-5 text-[#1769AA]"></i>
+          Datos Generales e Identificación Metodológica
+        </h3>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="md:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Nombre de la investigación *</label>
+            <input type="text" data-meta="researchName" oninput="updateMetaField(this)" placeholder="Ej. Gestión del talento humano y desempeño laboral en municipalidades provinciales de Áncash, 2026" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-[#1769AA] outline-none" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Título del instrumento *</label>
+            <input type="text" data-meta="instrumentTitle" oninput="updateMetaField(this)" placeholder="Ej. Cuestionario sobre Gestión del Talento Humano y Desempeño Laboral" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-[#1769AA] outline-none" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Tipo de instrumento</label>
+            <select data-meta="instrumentType" onchange="updateMetaField(this)" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-[#1769AA] outline-none">
+              <option value="Cuestionario tipo Likert">Cuestionario tipo Likert</option>
+              <option value="Cuestionario de preguntas cerradas">Cuestionario de preguntas cerradas</option>
+              <option value="Cuestionario mixto">Cuestionario mixto</option>
+              <option value="Escala de valoración">Escala de valoración</option>
+              <option value="Instrumento personalizado">Instrumento personalizado</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Objetivo general de la investigación</label>
+            <textarea rows="2" data-meta="generalObjective" oninput="updateMetaField(this)" placeholder="Determinar la relación entre..." class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-[#1769AA] outline-none"></textarea>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Objetivo del instrumento</label>
+            <textarea rows="2" data-meta="instrumentObjective" oninput="updateMetaField(this)" placeholder="Recopilar información confiable sobre la percepción de..." class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-[#1769AA] outline-none"></textarea>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Nombre de la institución</label>
+            <input type="text" data-meta="institution" oninput="updateMetaField(this)" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-[#1769AA] outline-none" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Facultad o escuela profesional</label>
+            <input type="text" data-meta="faculty" oninput="updateMetaField(this)" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-[#1769AA] outline-none" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Autor(es) o investigador(es)</label>
+            <input type="text" data-meta="author" oninput="updateMetaField(this)" placeholder="Nombre completo del tesista o investigador" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-[#1769AA] outline-none" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Población de estudio</label>
+            <input type="text" data-meta="population" oninput="updateMetaField(this)" placeholder="Ej. 180 colaboradores administrativos" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-[#1769AA] outline-none" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Unidad de análisis</label>
+            <input type="text" data-meta="analysisUnit" oninput="updateMetaField(this)" placeholder="Ej. Trabajador administrativo nombrado o contratado" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-[#1769AA] outline-none" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Lugar de aplicación</label>
+            <input type="text" data-meta="location" oninput="updateMetaField(this)" placeholder="Ej. Huaraz, Áncash" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-[#1769AA] outline-none" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Fecha de elaboración</label>
+            <input type="date" data-meta="date" oninput="updateMetaField(this)" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-[#1769AA] outline-none" />
+          </div>
+
+          <div class="md:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Indicaciones generales para el encuestado</label>
+            <textarea rows="2" data-meta="instructions" oninput="updateMetaField(this)" class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-[#1769AA] outline-none"></textarea>
+          </div>
+        </div>
+
+        <div class="mt-6 flex justify-end">
+          <button onclick="goToStage(2)" class="btn-unasam-primary px-6 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2">
+            <span>Continuar a Variables, Dimensiones e Ítems</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- ETAPA 2: VARIABLES, DIMENSIONES E ÍTEMS -->
+    <!-- ===================================================================== -->
+    <section id="stage-2" class="stage-panel hidden space-y-6 fade-in">
+      <!-- Barra de acciones y Herramienta de Revisión Metodológica -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button onclick="addVariable()" class="btn-unasam-primary px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>Agregar Variable</span>
+          </button>
+          <button onclick="openBulkItemsModal()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-[#E7F6FC] dark:bg-slate-800 text-[#123B68] dark:text-[#35BDEB] border border-[#35BDEB]/40 hover:bg-[#d5effa] flex items-center gap-2 transition">
+            <i data-lucide="clipboard-paste" class="w-4 h-4"></i>
+            <span>Pegar ítems masivamente</span>
+          </button>
+        </div>
+
+        <button onclick="runMethodologicalReview()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-300/70 dark:border-amber-700 hover:bg-amber-100 flex items-center gap-2 transition">
+          <i data-lucide="shield-check" class="w-4 h-4 text-amber-600"></i>
+          <span>Ejecutar Revisión Metodológica</span>
+        </button>
+      </div>
+
+      <!-- Panel de Sugerencias Metodológicas (Oculto hasta que se ejecute) -->
+      <div id="methodological-review-panel" class="hidden bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-md border-l-4 border-amber-500 border-t border-r border-b border-slate-200 dark:border-slate-800">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <i data-lucide="sparkles" class="w-5 h-5 text-amber-500"></i>
+            Sugerencias de Revisión Metodológica (No modifica su instrumento automáticamente)
+          </h3>
+          <button onclick="document.getElementById('methodological-review-panel').classList.add('hidden')" class="text-xs text-slate-500 hover:text-slate-800 dark:hover:text-white">Cerrar panel</button>
+        </div>
+        <div id="methodological-review-results" class="space-y-2 text-xs sm:text-sm"></div>
+      </div>
+
+      <!-- Contenedor Dinámico de Variables, Dimensiones, Indicadores e Ítems -->
+      <div id="variables-container" class="space-y-6">
+        <!-- Renderizado dinámicamente -->
+      </div>
+
+      <div class="flex items-center justify-between pt-2">
+        <button onclick="goToStage(1)" class="px-5 py-2.5 rounded-xl text-sm font-medium border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 flex items-center gap-2">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          <span>Etapa anterior</span>
+        </button>
+        <button onclick="goToStage(3)" class="btn-unasam-primary px-6 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2">
+          <span>Continuar a Escala Likert (5 → 1)</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- ETAPA 3: ESCALA LIKERT DEL 1 AL 5 (ORDEN ESTRICTO 5 -> 4 -> 3 -> 2 -> 1) -->
+    <!-- ===================================================================== -->
+    <section id="stage-3" class="stage-panel hidden space-y-6 fade-in">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-sm border border-slate-200/80 dark:border-slate-800">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-100 dark:border-slate-800">
+          <div>
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E7F6FC] dark:bg-slate-800 text-[#1769AA] dark:text-[#35BDEB] text-xs font-bold mb-1">
+              <i data-lucide="arrow-right-circle" class="w-3.5 h-3.5"></i>
+              <span>Disposición horizontal obligatoria: 5 → 4 → 3 → 2 → 1</span>
+            </div>
+            <h3 class="text-lg sm:text-xl font-bold text-[#123B68] dark:text-white">Configuración de Escala Likert (1 al 5)</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Seleccione el tipo de escala predeterminada o personalice las etiquetas manteniendo los valores numéricos de izquierda a derecha del 5 al 1.</p>
+          </div>
+
+          <!-- Control de Caritas y Aplicación -->
+          <div class="flex flex-wrap items-center gap-3">
+            <label class="flex items-center gap-2.5 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-[#F3FAFE] dark:bg-slate-800 cursor-pointer select-none">
+              <input type="checkbox" id="likert-show-emojis" onchange="toggleLikertEmojis(this.checked)" class="w-4 h-4 accent-[#1769AA] rounded" />
+              <span class="text-xs sm:text-sm font-semibold text-[#123B68] dark:text-white">Mostrar caritas</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Tarjetas Horizontales de Escalas Likert (5 -> 4 -> 3 -> 2 -> 1) -->
+        <div id="likert-cards-grid" class="grid grid-cols-1 xl:grid-cols-2 gap-5 mt-6">
+          <!-- Renderizado dinámicamente por JS -->
+        </div>
+
+        <!-- Editor de Etiquetas de la Escala Seleccionada -->
+        <div class="mt-6 p-5 rounded-2xl bg-[#F3FAFE] dark:bg-slate-800/70 border border-[#35BDEB]/40">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h4 class="text-sm font-bold text-[#123B68] dark:text-[#35BDEB] flex items-center gap-2">
+              <i data-lucide="edit-3" class="w-4 h-4"></i>
+              Etiquetas de la escala activa (Valores fijos: 5, 4, 3, 2, 1)
+            </h4>
+            <span id="active-scale-name-badge" class="text-xs font-semibold px-3 py-1 rounded-full bg-[#1769AA] text-white"></span>
+          </div>
+          <div id="likert-labels-editor" class="grid grid-cols-1 sm:grid-cols-5 gap-3">
+            <!-- 5 inputs correspondientes a valores 5, 4, 3, 2, 1 -->
+          </div>
+        </div>
+
+        <!-- Configuración por Variable / Sección (Opcional) -->
+        <div class="mt-6 pt-5 border-t border-slate-200 dark:border-slate-800">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h4 class="text-sm font-bold text-[#123B68] dark:text-white">Asignación de escala por Variable</h4>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Por defecto todas las variables usan la escala principal seleccionada, pero puede asignar escalas distintas por variable si su estudio lo requiere.</p>
+            </div>
+            <button onclick="applyGlobalScaleToAllVariables()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#E7F6FC] dark:bg-slate-800 text-[#1769AA] dark:text-[#35BDEB] border border-[#35BDEB]/40 hover:bg-[#d7effa] transition">
+              Aplicar escala global a todo
+            </button>
+          </div>
+          <div id="variable-scales-assignment" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Vista Previa Interactiva de Escala Likert -->
+        <div class="mt-6 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/60">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-[#1769AA] dark:text-[#35BDEB]">Vista previa interactiva de respuesta</span>
+          <p class="text-sm font-medium text-slate-800 dark:text-slate-200 mt-1 mb-4" id="likert-preview-sample-question">
+            Ítem de prueba: Seleccione una opción para verificar cómo visualizará el encuestado la escala.
+          </p>
+          <div id="likert-interactive-demo" class="grid grid-cols-5 gap-2 sm:gap-4 max-w-3xl mx-auto"></div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-2">
+        <button onclick="goToStage(2)" class="px-5 py-2.5 rounded-xl text-sm font-medium border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 flex items-center gap-2">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          <span>Etapa anterior</span>
+        </button>
+        <button onclick="goToStage(4)" class="btn-unasam-primary px-6 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2">
+          <span>Continuar a Cláusula Legal</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- ETAPA 4: CLÁUSULA LEGAL Y CONSENTIMIENTO INFORMADO -->
+    <!-- ===================================================================== -->
+    <section id="stage-4" class="stage-panel hidden space-y-6 fade-in">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-sm border border-slate-200/80 dark:border-slate-800 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div>
+              <h3 class="text-lg font-bold text-[#123B68] dark:text-white">Consentimiento Informado y Cláusula Ética</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Configure las condiciones de participación ética y confidencialidad del estudio.</p>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">Requisito de aceptación</label>
+              <select id="consent-requirement" onchange="updateConsentField('requirement', this.value)" class="px-3 py-2 text-xs sm:text-sm font-semibold rounded-xl border border-slate-300 dark:border-slate-700 bg-[#F3FAFE] dark:bg-slate-800">
+                <option value="obligatorio">Obligatorio</option>
+                <option value="opcional">Opcional</option>
+                <option value="no_requerido">No requerido</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold mb-1">Presentación del estudio</label>
+              <textarea rows="2" id="consent-presentation" oninput="updateConsentField('presentation', this.value)" class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></textarea>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold mb-1">Propósito de la investigación</label>
+              <textarea rows="2" id="consent-purpose" oninput="updateConsentField('purpose', this.value)" class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Participación voluntaria</label>
+              <textarea rows="2" id="consent-voluntary" oninput="updateConsentField('voluntary', this.value)" class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Confidencialidad y anonimato</label>
+              <textarea rows="2" id="consent-confidentiality" oninput="updateConsentField('confidentiality', this.value)" class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Tratamiento de la información</label>
+              <textarea rows="2" id="consent-dataTreatment" oninput="updateConsentField('dataTreatment', this.value)" class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Uso académico de los resultados</label>
+              <textarea rows="2" id="consent-academicUse" oninput="updateConsentField('academicUse', this.value)" class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></textarea>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold mb-1">Derecho a retirarse</label>
+              <input type="text" id="consent-rightToWithdraw" oninput="updateConsentField('rightToWithdraw', this.value)" class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold mb-1">Identificación del responsable y contacto (opcional)</label>
+              <input type="text" id="consent-contact" oninput="updateConsentField('contact', this.value)" placeholder="Nombre del investigador y correo institucional de contacto (dejar vacío si no aplica)" class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Vista previa interactiva de la cláusula legal -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-sm border border-slate-200/80 dark:border-slate-800 flex flex-col justify-between">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-[#1769AA] dark:text-[#35BDEB]">Vista previa para el participante</span>
+            <div id="consent-preview-box" class="mt-3 p-4 rounded-xl bg-[#F3FAFE] dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs leading-relaxed space-y-2.5">
+              <!-- Renderizado dinámico -->
+            </div>
+          </div>
+
+          <div class="mt-5 pt-4 border-t border-slate-200 dark:border-slate-700">
+            <label class="flex items-start gap-2.5 cursor-pointer select-none">
+              <input type="checkbox" id="consent-test-checkbox" onchange="validateConsentPreviewTest()" class="mt-0.5 w-4 h-4 accent-[#1769AA] rounded" />
+              <span class="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                He leído y acepto participar voluntariamente en esta investigación.
+              </span>
+            </label>
+            <p id="consent-test-feedback" class="text-[11px] mt-2 text-slate-500"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-2">
+        <button onclick="goToStage(3)" class="px-5 py-2.5 rounded-xl text-sm font-medium border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 flex items-center gap-2">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          <span>Etapa anterior</span>
+        </button>
+        <button onclick="goToStage(5)" class="btn-unasam-primary px-6 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2">
+          <span>Continuar a Datos Sociodemográficos</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- ETAPA 5: DATOS SOCIODEMOGRÁFICOS -->
+    <!-- ===================================================================== -->
+    <section id="stage-5" class="stage-panel hidden space-y-6 fade-in">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-sm border border-slate-200/80 dark:border-slate-800">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+          <div>
+            <h3 class="text-lg font-bold text-[#123B68] dark:text-white">Datos Sociodemográficos del Participante</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Agregue únicamente los campos generales que su investigación requiera recopilar.</p>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button onclick="addDemographicField('custom')" class="btn-unasam-primary px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Campo personalizado</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Botones rápidos de campos frecuentes (solo se añaden si el usuario hace clic) -->
+        <div class="mt-4 flex flex-wrap items-center gap-2">
+          <span class="text-xs font-semibold text-slate-500 mr-1">Añadir campo rápido:</span>
+          <button onclick="addDemographicField('edad')" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#E7F6FC] dark:bg-slate-800 text-[#123B68] dark:text-[#35BDEB] hover:bg-[#d5effa] transition">+ Edad</button>
+          <button onclick="addDemographicField('sexo')" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#E7F6FC] dark:bg-slate-800 text-[#123B68] dark:text-[#35BDEB] hover:bg-[#d5effa] transition">+ Sexo</button>
+          <button onclick="addDemographicField('estado_civil')" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#E7F6FC] dark:bg-slate-800 text-[#123B68] dark:text-[#35BDEB] hover:bg-[#d5effa] transition">+ Estado civil</button>
+          <button onclick="addDemographicField('nivel_educativo')" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#E7F6FC] dark:bg-slate-800 text-[#123B68] dark:text-[#35BDEB] hover:bg-[#d5effa] transition">+ Nivel educativo</button>
+          <button onclick="addDemographicField('ocupacion')" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#E7F6FC] dark:bg-slate-800 text-[#123B68] dark:text-[#35BDEB] hover:bg-[#d5effa] transition">+ Ocupación</button>
+          <button onclick="addDemographicField('residencia')" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#E7F6FC] dark:bg-slate-800 text-[#123B68] dark:text-[#35BDEB] hover:bg-[#d5effa] transition">+ Lugar de residencia</button>
+        </div>
+
+        <!-- Lista de campos sociodemográficos -->
+        <div id="demographics-list" class="mt-6 space-y-4">
+          <!-- Renderizado dinámico -->
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-2">
+        <button onclick="goToStage(4)" class="px-5 py-2.5 rounded-xl text-sm font-medium border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 flex items-center gap-2">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          <span>Etapa anterior</span>
+        </button>
+        <button onclick="goToStage(6)" class="btn-unasam-primary px-6 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2">
+          <span>Continuar a Vista Previa y Exportación</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- ETAPA 6: VISTA PREVIA Y EXPORTACIÓN REAL -->
+    <!-- ===================================================================== -->
+    <section id="stage-6" class="stage-panel hidden space-y-6 fade-in">
+      <!-- Barra de Exportaciones Reales -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4 no-print">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold text-[#123B68] dark:text-white">Exportar Instrumento Completo</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Descargue el instrumento respetando el orden metodológico y la escala Likert (5 → 1).</p>
+        </div>
+
+        <div class="flex flex-wrap gap-2.5">
+          <button onclick="exportToWordDoc()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-[#123B68] hover:bg-[#1769AA] text-white flex items-center gap-2 shadow-sm transition">
+            <i data-lucide="file-text" class="w-4 h-4 text-[#35BDEB]"></i>
+            <span>Descargar Word (.doc/.docx)</span>
+          </button>
+
+          <button onclick="exportToPDFPrint()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white flex items-center gap-2 shadow-sm transition">
+            <i data-lucide="printer" class="w-4 h-4"></i>
+            <span>Exportar PDF</span>
+          </button>
+
+          <button onclick="exportToExcel()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-2 shadow-sm transition">
+            <i data-lucide="sheet" class="w-4 h-4"></i>
+            <span>Descargar Excel (.xlsx)</span>
+          </button>
+
+          <button onclick="exportToCSV()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-700 hover:bg-slate-800 text-white flex items-center gap-2 shadow-sm transition">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+            <span>Descargar CSV</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Vista Previa Documental Académica -->
+      <div id="printable-instrument-area" class="bg-white text-slate-900 rounded-2xl p-6 sm:p-10 shadow-md border border-slate-200 max-w-4xl mx-auto">
+        <!-- Renderizado completo del documento listo para aplicar -->
+      </div>
+
+      <div class="flex items-center justify-between pt-2 no-print">
+        <button onclick="goToStage(5)" class="px-5 py-2.5 rounded-xl text-sm font-medium border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 flex items-center gap-2">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          <span>Etapa anterior</span>
+        </button>
+        <button onclick="goToStage(7)" class="btn-unasam-primary px-6 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2">
+          <span>Continuar a Google Forms y Compartir</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- ETAPA 7: GOOGLE FORMS Y COMPARTIR -->
+    <!-- ===================================================================== -->
+    <section id="stage-7" class="stage-panel hidden space-y-6 fade-in">
+      <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+        <!-- Columna izquierda: Instrucciones y Compartir -->
+        <div class="lg:col-span-2 space-y-6">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-sm border border-slate-200/80 dark:border-slate-800">
+            <h3 class="text-base sm:text-lg font-bold text-[#123B68] dark:text-white flex items-center gap-2 mb-3">
+              <i data-lucide="list-ordered" class="w-5 h-5 text-[#1769AA]"></i>
+              Cómo generar su Google Form automáticamente
+            </h3>
+            <div class="p-3 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 text-xs text-sky-900 dark:text-sky-200 mb-4">
+              El formulario de Google aún no existe en su cuenta hasta que usted ejecute el script generado en <strong>script.google.com</strong>.
+            </div>
+            <ol class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 space-y-3 list-decimal pl-4">
+              <li>Haga clic en <strong>Copiar código</strong> o <strong>Descargar archivo .gs</strong>.</li>
+              <li>Ingrese a <a href="https://script.google.com" target="_blank" rel="noopener" class="text-[#1769AA] dark:text-[#35BDEB] underline font-semibold">script.google.com</a> con su cuenta de Google institucional o personal.</li>
+              <li>Cree un <strong>Nuevo proyecto</strong>, borre el código inicial y pegue el código generado.</li>
+              <li>Presione <strong>Guardar</strong> y luego haga clic en <strong>Ejecutar</strong> (función <code class="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 rounded">crearInstrumentoUNASAM</code>).</li>
+              <li>Autorice los permisos solicitados y revise el <strong>Registro de ejecución</strong>: allí aparecerán tanto el enlace de edición como el enlace público para compartir a sus encuestados.</li>
+            </ol>
+          </div>
+
+          <!-- Compartir archivo de proyecto JSON -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-sm border border-slate-200/80 dark:border-slate-800">
+            <h4 class="text-sm font-bold text-[#123B68] dark:text-white flex items-center gap-2 mb-2">
+              <i data-lucide="share-2" class="w-4 h-4 text-[#1769AA]"></i>
+              Respaldo y transferencia del proyecto (.json)
+            </h4>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Exporte o importe la estructura completa en formato JSON para continuar trabajando en otra computadora o compartirla con su asesor.</p>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="exportProjectJSON()" class="btn-unasam-accent px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span>Descargar respaldo .json</span>
+              </button>
+              <label for="import-json-input" class="px-4 py-2 rounded-xl text-xs font-semibold border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer flex items-center gap-1.5">
+                <i data-lucide="folder-up" class="w-4 h-4"></i>
+                <span>Cargar archivo .json</span>
+              </label>
+              <input type="file" id="import-json-input" accept=".json" class="hidden" onchange="importProjectJSON(event)" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Columna derecha: Editor de Código Google Apps Script -->
+        <div class="lg:col-span-3 bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-sm border border-slate-200/80 dark:border-slate-800 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-[#1769AA] dark:text-[#35BDEB]">Google Apps Script (.gs)</span>
+              <h3 class="text-base font-bold text-[#123B68] dark:text-white">Código generador con escala Likert 5 → 1</h3>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="copyAppsScriptCode()" class="btn-unasam-primary px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5">
+                <i data-lucide="copy" class="w-4 h-4"></i>
+                <span>Copiar código</span>
+              </button>
+              <button onclick="downloadAppsScriptFile()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1.5 transition">
+                <i data-lucide="file-code-2" class="w-4 h-4"></i>
+                <span>Descargar .gs</span>
+              </button>
+            </div>
+          </div>
+
+          <pre class="flex-1 bg-slate-950 text-sky-200 p-4 rounded-xl text-xs font-mono overflow-x-auto max-h-[520px] leading-relaxed border border-slate-800"><code id="apps-script-code-output"></code></pre>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-2">
+        <button onclick="goToStage(6)" class="px-5 py-2.5 rounded-xl text-sm font-medium border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 flex items-center gap-2">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          <span>Volver a Vista Previa</span>
+        </button>
+        <button onclick="saveCurrentToHistory(true)" class="btn-unasam-primary px-6 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2">
+          <i data-lucide="check-circle" class="w-4 h-4"></i>
+          <span>Guardar proyecto final en Historial</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- PIE DE PÁGINA INSTITUCIONAL CONFIGURABLE PARA REPOSITORIO UNASAM -->
+  <footer class="bg-[#123B68] text-white border-t border-[#35BDEB]/30 mt-12 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+        <div>
+          <h4 class="font-bold text-base text-white">Universidad Nacional Santiago Antúnez de Mayolo</h4>
+          <p class="text-xs text-[#35BDEB] font-medium mt-0.5">Herramienta académica de apoyo a la investigación científica</p>
+          <p class="text-xs text-sky-100/80 mt-2 leading-relaxed">
+            Desarrollado como recurso tecnológico para estudiantes, docentes e investigadores. Las sugerencias metodológicas y formatos generados constituyen una herramienta de apoyo técnico y no representan una certificación oficial automática.
+          </p>
+        </div>
+
+        <!-- Campos configurables para repositorio institucional -->
+        <div class="bg-white/10 rounded-2xl p-4 border border-white/15">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-[#35BDEB]">Metadatos para Repositorio Institucional</span>
+            <button onclick="toggleFooterEdit()" class="text-[11px] underline text-sky-200 hover:text-white">Editar datos</button>
+          </div>
+          <div id="footer-repo-display" class="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-sky-100">
+            <div><span class="text-sky-300">Facultad:</span> <span id="f-disp-faculty">Administración y Turismo</span></div>
+            <div><span class="text-sky-300">Escuela:</span> <span id="f-disp-school">Escuela Profesional de Administración</span></div>
+            <div><span class="text-sky-300">Autor/Dev:</span> <span id="f-disp-author">Equipo de Investigación</span></div>
+            <div><span class="text-sky-300">Año:</span> <span id="f-disp-year">2026</span></div>
+            <div class="col-span-2"><span class="text-sky-300">Repositorio:</span> <span id="f-disp-repo">Repositorio Institucional UNASAM</span></div>
+          </div>
+          <div id="footer-repo-form" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2 text-xs text-slate-900">
+            <input type="text" id="f-in-faculty" placeholder="Facultad" class="px-2.5 py-1.5 rounded-lg bg-white" oninput="saveFooterConfig()" />
+            <input type="text" id="f-in-school" placeholder="Escuela Profesional" class="px-2.5 py-1.5 rounded-lg bg-white" oninput="saveFooterConfig()" />
+            <input type="text" id="f-in-author" placeholder="Autor o desarrollador" class="px-2.5 py-1.5 rounded-lg bg-white" oninput="saveFooterConfig()" />
+            <input type="text" id="f-in-year" placeholder="Año" class="px-2.5 py-1.5 rounded-lg bg-white" oninput="saveFooterConfig()" />
+            <input type="text" id="f-in-repo" placeholder="URL o nombre de repositorio" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg bg-white" oninput="saveFooterConfig()" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- LÓGICA DE APLICACIÓN COMPLETA -->
+  <!-- ===================================================================== -->
+  <script>
+    // -------------------------------------------------------------------------
+    // 1. DEFINICIÓN DE ESCALAS LIKERT (ESTRICTO ORDEN DE IZQUIERDA A DERECHA: 5 -> 1)
+    // -------------------------------------------------------------------------
+    const LIKERT_PRESETS = {
+      graduado: {
+        id: 'graduado',
+        name: 'Graduado (Sí / No)',
+        options: [
+          { value: 5, label: 'Sí', emoji: '😄' },
+          { value: 4, label: 'Quizás sí', emoji: '🙂' },
+          { value: 3, label: 'Indeciso', emoji: '😐' },
+          { value: 2, label: 'Quizá no', emoji: '🙁' },
+          { value: 1, label: 'No', emoji: '😞' },
+        ]
+      },
+      frecuencia: {
+        id: 'frecuencia',
+        name: 'Frecuencia',
+        options: [
+          { value: 5, label: 'Siempre', emoji: '😄' },
+          { value: 4, label: 'Casi siempre', emoji: '🙂' },
+          { value: 3, label: 'A veces', emoji: '😐' },
+          { value: 2, label: 'Casi nunca', emoji: '🙁' },
+          { value: 1, label: 'Nunca', emoji: '😞' },
+        ]
+      },
+      acuerdo: {
+        id: 'acuerdo',
+        name: 'Grado de acuerdo',
+        options: [
+          { value: 5, label: 'Totalmente de acuerdo', emoji: '😄' },
+          { value: 4, label: 'De acuerdo', emoji: '🙂' },
+          { value: 3, label: 'Ni de acuerdo ni en desacuerdo', emoji: '😐' },
+          { value: 2, label: 'En desacuerdo', emoji: '🙁' },
+          { value: 1, label: 'Totalmente en desacuerdo', emoji: '😞' },
+        ]
+      },
+      veracidad: {
+        id: 'veracidad',
+        name: 'Veracidad',
+        options: [
+          { value: 5, label: 'Totalmente verdadero', emoji: '😄' },
+          { value: 4, label: 'Verdadero', emoji: '🙂' },
+          { value: 3, label: 'Ni verdadero ni falso', emoji: '😐' },
+          { value: 2, label: 'Falso', emoji: '🙁' },
+          { value: 1, label: 'Totalmente falso', emoji: '😞' },
+        ]
+      },
+      personalizada: {
+        id: 'personalizada',
+        name: 'Personalizada',
+        options: [
+          { value: 5, label: 'Nivel máximo (5)', emoji: '😄' },
+          { value: 4, label: 'Nivel alto (4)', emoji: '🙂' },
+          { value: 3, label: 'Nivel intermedio (3)', emoji: '😐' },
+          { value: 2, label: 'Nivel bajo (2)', emoji: '🙁' },
+          { value: 1, label: 'Nivel mínimo (1)', emoji: '😞' },
+        ]
+      }
+    };
+
+    const STAGES_CONFIG = [
+      { id: 1, short: '1. Configuración y carga', title: 'Etapa 1. Configuración y carga del instrumento', desc: 'Defina los datos generales o importe su tabla de operacionalización.' },
+      { id: 2, short: '2. Variables e ítems', title: 'Etapa 2. Variables, dimensiones, indicadores e ítems', desc: 'Construya y organice la estructura metodológica de su instrumento.' },
+      { id: 3, short: '3. Escala Likert (5→1)', title: 'Etapa 3. Configuración de Escala Likert del 1 al 5', desc: 'Seleccione o personalice las alternativas dispuestas estrictamente de 5 a 1.' },
+      { id: 4, short: '4. Cláusula legal', title: 'Etapa 4. Cláusula legal y consentimiento informado', desc: 'Configure las condiciones éticas y de confidencialidad.' },
+      { id: 5, short: '5. Sociodemográficos', title: 'Etapa 5. Datos sociodemográficos del participante', desc: 'Incorpore preguntas generales de caracterización.' },
+      { id: 6, short: '6. Vista previa y exportar', title: 'Etapa 6. Vista previa documental y exportación', desc: 'Revise el instrumento final y descárguelo en Word, PDF, Excel o CSV.' },
+      { id: 7, short: '7. Google Forms', title: 'Etapa 7. Generación de Google Forms y compartir', desc: 'Obtenga el código de Google Apps Script listo para crear su formulario.' }
+    ];
+
+    const STORAGE_CURRENT_KEY = 'unasam_instrument_current_v1';
+    const STORAGE_HISTORY_KEY = 'unasam_instrument_history_v1';
+    const STORAGE_LOGO_KEY = 'unasam_institutional_logo_v1';
+    const STORAGE_FOOTER_KEY = 'unasam_footer_repo_v1';
+
+    let currentStage = 1;
+    let parsedMatrixBuffer = null;
+    let demoSelectedLikertVal = 5;
+
+    // -------------------------------------------------------------------------
+    // 2. ESTADO INICIAL LIMPIO (SIN DATOS INVENTADOS)
+    // -------------------------------------------------------------------------
+    function createEmptyProject() {
+      const now = new Date().toISOString();
+      return {
+        id: 'inst_' + Date.now(),
+        isDemo: false,
+        createdAt: now,
+        updatedAt: now,
+        meta: {
+          researchName: '',
+          instrumentTitle: '',
+          generalObjective: '',
+          instrumentObjective: '',
+          institution: 'Universidad Nacional Santiago Antúnez de Mayolo',
+          faculty: 'Escuela Profesional de Administración',
+          author: '',
+          population: '',
+          analysisUnit: '',
+          location: '',
+          date: new Date().toISOString().split('T')[0],
+          instrumentType: 'Cuestionario tipo Likert',
+          instructions: 'Lea detenidamente cada enunciado y marque con una (X) o seleccione la alternativa que mejor refleje su opinión o frecuencia. No existen respuestas correctas ni incorrectas; responda con total sinceridad.'
+        },
+        variables: [],
+        likert: {
+          activeScaleId: 'frecuencia',
+          showEmojis: false,
+          scales: JSON.parse(JSON.stringify(LIKERT_PRESETS))
+        },
+        consent: {
+          requirement: 'obligatorio',
+          presentation: 'El presente instrumento forma parte de un estudio académico desarrollado en el marco de la investigación científica universitaria.',
+          purpose: 'Recopilar información relevante sobre las variables de estudio con fines estrictamente académicos y estadísticos.',
+          voluntary: 'Su participación es completamente libre y voluntaria.',
+          confidentiality: 'Sus respuestas serán tratadas de manera estrictamente confidencial y anónima.',
+          dataTreatment: 'Los datos recopilados serán procesados de forma agregada mediante técnicas estadísticas.',
+          academicUse: 'Los resultados se emplearán exclusivamente para fines académicos y de investigación.',
+          rightToWithdraw: 'Usted tiene derecho a retirarse o dejar de responder en cualquier momento sin perjuicio alguno.',
+          contact: ''
+        },
+        demographics: []
+      };
+    }
+
+    let project = createEmptyProject();
+
+    // -------------------------------------------------------------------------
+    // 3. PROYECTO DE DEMOSTRACIÓN INDEPENDIENTE (2 Vars, 3 Dims c/u, 2 Inds c/u)
+    // -------------------------------------------------------------------------
+    function buildDemoProject() {
+      const now = new Date().toISOString();
+      return {
+        id: 'demo_' + Date.now(),
+        isDemo: true,
+        createdAt: now,
+        updatedAt: now,
+        meta: {
+          researchName: 'Clima organizacional y desempeño laboral en empresas de servicios de la ciudad de Huaraz, 2026',
+          instrumentTitle: 'Cuestionario sobre Clima Organizacional y Desempeño Laboral',
+          generalObjective: 'Determinar la relación existente entre el clima organizacional y el desempeño laboral de los colaboradores.',
+          instrumentObjective: 'Medir la percepción de los trabajadores respecto a las dimensiones del clima organizacional y su desempeño laboral.',
+          institution: 'Universidad Nacional Santiago Antúnez de Mayolo',
+          faculty: 'Escuela Profesional de Administración',
+          author: 'Proyecto de Ejemplo Académico (Demostración)',
+          population: '120 colaboradores administrativos y operativos',
+          analysisUnit: 'Colaborador de empresa de servicios',
+          location: 'Huaraz, Áncash',
+          date: new Date().toISOString().split('T')[0],
+          instrumentType: 'Cuestionario tipo Likert',
+          instructions: 'Estimado(a) participante, lea atentamente cada enunciado y marque el número del 5 al 1 que mejor represente su percepción.'
+        },
+        variables: [
+          {
+            id: 'var_demo_1',
+            name: 'Clima Organizacional',
+            type: 'Independiente',
+            conceptualDef: 'Conjunto de percepciones compartidas por los miembros de una organización respecto a su ambiente interno de trabajo.',
+            operationalDef: 'Evaluado a través de tres dimensiones: Liderazgo, Comunicación interna y Motivación laboral mediante escala Likert.',
+            observations: '',
+            scaleId: 'frecuencia',
+            dimensions: [
+              {
+                id: 'dim_d1_1',
+                name: 'Liderazgo',
+                description: 'Capacidad de orientación, apoyo y toma de decisiones de los jefes inmediatos.',
+                indicators: [
+                  { id: 'ind_1', name: 'Apoyo directivo' },
+                  { id: 'ind_2', name: 'Toma de decisiones participativa' }
+                ],
+                items: [
+                  { id: 'it_1', text: 'Mi jefe inmediato brinda orientación clara para el cumplimiento de mis tareas.', indicatorId: 'ind_1', responseType: 'Likert', status: 'Revisado' },
+                  { id: 'it_2', text: 'La jefatura considera las sugerencias del equipo antes de implementar cambios.', indicatorId: 'ind_2', responseType: 'Likert', status: 'Revisado' }
+                ]
+              },
+              {
+                id: 'dim_d1_2',
+                name: 'Comunicación interna',
+                description: 'Fluidez, claridad y oportunidad en el intercambio de información institucional.',
+                indicators: [
+                  { id: 'ind_3', name: 'Canales de comunicación' },
+                  { id: 'ind_4', name: 'Retroalimentación oportuna' }
+                ],
+                items: [
+                  { id: 'it_3', text: 'La información relevante sobre las metas del área se difunde de manera oportuna.', indicatorId: 'ind_3', responseType: 'Likert', status: 'Revisado' },
+                  { id: 'it_4', text: 'Recibo retroalimentación constructiva sobre los resultados de mi trabajo.', indicatorId: 'ind_4', responseType: 'Likert', status: 'Revisado' }
+                ]
+              },
+              {
+                id: 'dim_d1_3',
+                name: 'Motivación y reconocimiento',
+                description: 'Estímulos intrínsecos y extrínsecos que impulsan el compromiso laboral.',
+                indicators: [
+                  { id: 'ind_5', name: 'Reconocimiento al mérito' },
+                  { id: 'ind_6', name: 'Condiciones de desarrollo' }
+                ],
+                items: [
+                  { id: 'it_5', text: 'La organización reconoce el esfuerzo y los logros alcanzados por el personal.', indicatorId: 'ind_5', responseType: 'Likert', status: 'Revisado' },
+                  { id: 'it_6', text: 'Existen oportunidades de capacitación para fortalecer mis competencias profesionales.', indicatorId: 'ind_6', responseType: 'Likert', status: 'Revisado' }
+                ]
+              }
+            ]
+          },
+          {
+            id: 'var_demo_2',
+            name: 'Desempeño Laboral',
+            type: 'Dependiente',
+            conceptualDef: 'Grado de eficacia, eficiencia y calidad con el que el trabajador ejecuta las funciones asignadas a su puesto.',
+            operationalDef: 'Medido mediante las dimensiones Productividad, Calidad del trabajo y Trabajo en equipo.',
+            observations: '',
+            scaleId: 'frecuencia',
+            dimensions: [
+              {
+                id: 'dim_d2_1',
+                name: 'Productividad',
+                description: 'Cumplimiento de metas y aprovechamiento óptimo del tiempo y recursos.',
+                indicators: [
+                  { id: 'ind_7', name: 'Cumplimiento de plazos' },
+                  { id: 'ind_8', name: 'Logro de objetivos operativos' }
+                ],
+                items: [
+                  { id: 'it_7', text: 'Entrego mis informes y actividades asignadas dentro de los plazos establecidos.', indicatorId: 'ind_7', responseType: 'Likert', status: 'Revisado' },
+                  { id: 'it_8', text: 'Alcanzo las metas periódicas establecidas para mi puesto de trabajo.', indicatorId: 'ind_8', responseType: 'Likert', status: 'Revisado' }
+                ]
+              },
+              {
+                id: 'dim_d2_2',
+                name: 'Calidad del trabajo',
+                description: 'Precisión, rigor técnico y orientación al usuario en los entregables.',
+                indicators: [
+                  { id: 'ind_9', name: 'Precisión en los procesos' },
+                  { id: 'ind_10', name: 'Satisfacción del usuario interno/externo' }
+                ],
+                items: [
+                  { id: 'it_9', text: 'Reviso cuidadosamente mis actividades para evitar errores administrativos.', indicatorId: 'ind_9', responseType: 'Likert', status: 'Revisado' },
+                  { id: 'it_10', text: 'Atiendo los requerimientos de los usuarios con diligencia y cortesía.', indicatorId: 'ind_10', responseType: 'Likert', status: 'Revisado' }
+                ]
+              },
+              {
+                id: 'dim_d2_3',
+                name: 'Trabajo en equipo',
+                description: 'Colaboración activa y sinergia con los compañeros de área.',
+                indicators: [
+                  { id: 'ind_11', name: 'Cooperación intergrupal' },
+                  { id: 'ind_12', name: 'Resolución constructiva de conflictos' }
+                ],
+                items: [
+                  { id: 'it_11', text: 'Colaboro activamente con mis compañeros cuando se presentan altas cargas laborales.', indicatorId: 'ind_11', responseType: 'Likert', status: 'Revisado' },
+                  { id: 'it_12', text: 'Mantengo relaciones de respeto y cooperación con los integrantes de mi equipo.', indicatorId: 'ind_12', responseType: 'Likert', status: 'Revisado' }
+                ]
+              }
+            ]
+          }
+        ],
+        likert: {
+          activeScaleId: 'frecuencia',
+          showEmojis: false,
+          scales: JSON.parse(JSON.stringify(LIKERT_PRESETS))
+        },
+        consent: {
+          requirement: 'obligatorio',
+          presentation: 'Usted ha sido invitado(a) a participar en una investigación académica de la Escuela Profesional de Administración (UNASAM).',
+          purpose: 'Analizar la relación entre el clima organizacional y el desempeño laboral en el sector servicios.',
+          voluntary: 'Su participación es totalmente voluntaria.',
+          confidentiality: 'La encuesta es anónima y sus respuestas serán estrictamente confidenciales.',
+          dataTreatment: 'La información será procesada únicamente de manera estadística.',
+          academicUse: 'Los resultados tienen fines exclusivamente académicos.',
+          rightToWithdraw: 'Puede desistir de participar en cualquier momento sin ningún inconveniente.',
+          contact: 'Investigador responsable - Escuela Profesional de Administración'
+        },
+        demographics: [
+          { id: 'dem_1', label: 'Edad (en años cumplidos)', type: 'number', required: true, options: [] },
+          { id: 'dem_2', label: 'Sexo', type: 'radio', required: true, options: ['Femenino', 'Masculino'] },
+          { id: 'dem_3', label: 'Nivel educativo alcanzado', type: 'select', required: true, options: ['Secundaria completa', 'Técnico superior', 'Universitario incompleto', 'Universitario completo', 'Posgrado'] },
+          { id: 'dem_4', label: 'Tiempo de servicio en la institución', type: 'radio', required: false, options: ['Menos de 1 año', 'De 1 a 3 años', 'De 4 a 6 años', 'Más de 6 años'] }
+        ]
+      };
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. INICIALIZACIÓN Y PERSISTENCIA AUTOMÁTICA LOCAL
+    // -------------------------------------------------------------------------
+    window.addEventListener('DOMContentLoaded', () => {
+      loadThemePreference();
+      loadSavedLogo();
+      loadFooterConfig();
+      loadCurrentProjectFromStorage();
+      renderAll();
+      lucide.createIcons();
+    });
+
+    function loadCurrentProjectFromStorage() {
+      try {
+        const saved = localStorage.getItem(STORAGE_CURRENT_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && parsed.meta) {
+            project = parsed;
+          }
+        }
+      } catch (e) {
+        console.warn('No se pudo recuperar el estado local:', e);
+      }
+    }
+
+    let autosaveTimer = null;
+    function triggerAutoSave() {
+      project.updatedAt = new Date().toISOString();
+      const dot = document.getElementById('autosave-dot');
+      const text = document.getElementById('autosave-text');
+      if (dot && text) {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+        text.textContent = 'Guardando...';
+      }
+
+      clearTimeout(autosaveTimer);
+      autosaveTimer = setTimeout(() => {
+        try {
+          localStorage.setItem(STORAGE_CURRENT_KEY, JSON.stringify(project));
+          if (dot && text) {
+            dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+            text.textContent = 'Guardado local (' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ')';
+          }
+          updateStepperAndSummary();
+        } catch (err) {
+          if (dot && text) {
+            dot.className = 'w-2 h-2 rounded-full bg-red-500';
+            text.textContent = 'Error de guardado';
+          }
+        }
+      }, 300);
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. NAVEGACIÓN POR ETAPAS Y ESTADO DE AVANCE
+    // -------------------------------------------------------------------------
+    function getStageStatus(stageId) {
+      const totalItems = countTotalItems();
+      switch (stageId) {
+        case 1:
+          if (project.meta.researchName.trim() && project.meta.instrumentTitle.trim()) return 'Completada';
+          if (project.meta.researchName.trim() || project.meta.instrumentTitle.trim() || project.meta.author.trim()) return 'En proceso';
+          return 'Pendiente';
+        case 2:
+          if (project.variables.length > 0 && totalItems > 0) return 'Completada';
+          if (project.variables.length > 0) return 'En proceso';
+          return 'Pendiente';
+        case 3:
+          return project.likert.activeScaleId ? 'Completada' : 'Pendiente';
+        case 4:
+          return project.consent.presentation.trim() ? 'Completada' : 'Pendiente';
+        case 5:
+          return project.demographics.length > 0 ? 'Completada' : 'En proceso';
+        case 6:
+          return totalItems > 0 ? 'Completada' : 'Pendiente';
+        case 7:
+          return totalItems > 0 ? 'Completada' : 'Pendiente';
+        default:
+          return 'Pendiente';
+      }
+    }
+
+    function renderStepper() {
+      const nav = document.getElementById('stages-stepper');
+      if (!nav) return;
+      nav.innerHTML = STAGES_CONFIG.map(st => {
+        const isActive = st.id === currentStage;
+        const status = getStageStatus(st.id);
+        let badgeColor = 'bg-slate-600/60 text-slate-200';
+        if (status === 'Completada') badgeColor = 'bg-emerald-500/25 text-emerald-300 border border-emerald-400/40';
+        if (status === 'En proceso') badgeColor = 'bg-amber-500/25 text-amber-200 border border-amber-400/40';
+
+        return `
+          <button onclick="goToStage(${st.id})"
+            class="flex-1 px-3 py-2 rounded-xl text-left transition flex flex-col justify-between border ${
+              isActive
+                ? 'bg-white text-[#123B68] border-[#35BDEB] shadow-md'
+                : 'bg-white/5 hover:bg-white/15 text-white border-transparent'
+            }">
+            <div class="flex items-center justify-between gap-1 w-full">
+              <span class="text-xs font-bold truncate">${st.short}</span>
+            </div>
+            <span class="mt-1 inline-block w-fit text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+              isActive ? 'bg-[#E7F6FC] text-[#1769AA]' : badgeColor
+            }">${status}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function goToStage(stageId) {
+      currentStage = stageId;
+      document.querySelectorAll('.stage-panel').forEach(sec => sec.classList.add('hidden'));
+      const activeSec = document.getElementById('stage-' + stageId);
+      if (activeSec) activeSec.classList.remove('hidden');
+
+      const cfg = STAGES_CONFIG.find(s => s.id === stageId);
+      if (cfg) {
+        document.getElementById('current-stage-badge').textContent = cfg.id;
+        document.getElementById('current-stage-title').textContent = cfg.title;
+        document.getElementById('current-stage-desc').textContent = cfg.desc;
+      }
+
+      if (stageId === 3) renderLikertStage();
+      if (stageId === 4) renderConsentStage();
+      if (stageId === 5) renderDemographicsStage();
+      if (stageId === 6) renderDocumentPreview();
+      if (stageId === 7) renderAppsScriptStage();
+
+      renderStepper();
+      lucide.createIcons();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function countTotalDimensions() {
+      return project.variables.reduce((acc, v) => acc + v.dimensions.length, 0);
+    }
+
+    function countTotalItems() {
+      return project.variables.reduce((acc, v) => acc + v.dimensions.reduce((dAcc, d) => dAcc + d.items.length, 0), 0);
+    }
+
+    function updateStepperAndSummary() {
+      const vCount = project.variables.length;
+      const dCount = countTotalDimensions();
+      const iCount = countTotalItems();
+      const el = document.getElementById('live-metrics-summary');
+      if (el) {
+        el.textContent = `Variables: ${vCount} | Dimensiones: ${dCount} | Ítems: ${iCount}`;
+      }
+      renderStepper();
+    }
+
+    function renderAll() {
+      // Banner demo
+      const demoBanner = document.getElementById('demo-banner');
+      if (demoBanner) {
+        if (project.isDemo) demoBanner.classList.remove('hidden');
+        else demoBanner.classList.add('hidden');
+      }
+
+      // Etapa 1 inputs
+      document.querySelectorAll('[data-meta]').forEach(el => {
+        const key = el.getAttribute('data-meta');
+        el.value = project.meta[key] || '';
+      });
+
+      renderVariablesStage();
+      renderLikertStage();
+      renderConsentStage();
+      renderDemographicsStage();
+      renderDocumentPreview();
+      renderAppsScriptStage();
+      updateStepperAndSummary();
+      lucide.createIcons();
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. ETAPA 1: METADATOS E IMPORTACIÓN DE ARCHIVOS / TABLAS
+    // -------------------------------------------------------------------------
+    function updateMetaField(el) {
+      const key = el.getAttribute('data-meta');
+      project.meta[key] = el.value;
+      triggerAutoSave();
+    }
+
+    async function handleDocumentUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const ext = file.name.split('.').pop().toLowerCase();
+
+      try {
+        if (ext === 'csv' || ext === 'txt') {
+          const text = await file.text();
+          document.getElementById('raw-matrix-paste').value = text;
+          parsePastedMatrix();
+          showToast('Archivo cargado. Revise la estructura detectada.', 'success');
+        } else if (ext === 'xlsx' || ext === 'xls') {
+          const data = await file.arrayBuffer();
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
+          const tsv = rows.map(r => r.join('\t')).join('\n');
+          document.getElementById('raw-matrix-paste').value = tsv;
+          parsePastedMatrix();
+          showToast('Libro Excel procesado correctamente.', 'success');
+        } else if (ext === 'docx') {
+          const arrayBuffer = await file.arrayBuffer();
+          const result = await mammoth.extractRawText({ arrayBuffer });
+          document.getElementById('raw-matrix-paste').value = result.value;
+          parsePastedMatrix();
+          showToast('Texto extraído del documento Word (.docx).', 'success');
+        } else {
+          showToast('Formato no soportado. Use .xlsx, .csv, .docx o .txt', 'error');
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('Error al leer el archivo: ' + err.message, 'error');
+      } finally {
+        event.target.value = '';
+      }
+    }
+
+    function parsePastedMatrix() {
+      const raw = document.getElementById('raw-matrix-paste').value.trim();
+      if (!raw) {
+        showToast('Pegue una tabla o lista antes de analizar.', 'warning');
+        return;
+      }
+
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const varsMap = new Map();
+      let lastVarName = 'Variable General';
+      let lastDimName = 'Dimensión General';
+      let lastIndName = '';
+
+      lines.forEach((line, idx) => {
+        // Ignorar encabezados típicos
+        const lower = line.toLowerCase();
+        if (idx === 0 && (lower.includes('variable') && (lower.includes('dimensi') || lower.includes('ítem') || lower.includes('item')))) {
+          return;
+        }
+
+        // Detectar separador (tabulación, punto y coma o pipe)
+        let cols = [];
+        if (line.includes('\t')) cols = line.split('\t').map(c => c.trim());
+        else if (line.includes('|')) cols = line.split('|').map(c => c.trim()).filter(Boolean);
+        else if (line.includes(';')) cols = line.split(';').map(c => c.trim());
+        else cols = [line.trim()];
+
+        let varName = '';
+        let conceptual = '';
+        let operational = '';
+        let dimName = '';
+        let indName = '';
+        let itemText = '';
+
+        if (cols.length >= 6) {
+          [varName, conceptual, operational, dimName, indName, itemText] = cols;
+        } else if (cols.length === 5) {
+          [varName, conceptual, dimName, indName, itemText] = cols;
+        } else if (cols.length === 4) {
+          [varName, dimName, indName, itemText] = cols;
+        } else if (cols.length === 3) {
+          [varName, dimName, itemText] = cols;
+        } else if (cols.length === 2) {
+          [dimName, itemText] = cols;
+        } else {
+          itemText = cols[0];
+        }
+
+        if (varName) lastVarName = varName;
+        else varName = lastVarName;
+
+        if (dimName) lastDimName = dimName;
+        else dimName = lastDimName;
+
+        if (indName) lastIndName = indName;
+
+        // Limpiar prefijo numérico del ítem
+        itemText = (itemText || '').replace(/^\d+[\.\)\-\s]+/, '').trim();
+
+        if (!varsMap.has(varName)) {
+          varsMap.set(varName, {
+            id: 'var_' + Date.now() + '_' + varsMap.size,
+            name: varName,
+            type: 'Independiente',
+            conceptualDef: conceptual || '',
+            operationalDef: operational || '',
+            observations: '',
+            scaleId: project.likert.activeScaleId,
+            dimensions: new Map()
+          });
+        }
+        const vObj = varsMap.get(varName);
+        if (conceptual && !vObj.conceptualDef) vObj.conceptualDef = conceptual;
+        if (operational && !vObj.operationalDef) vObj.operationalDef = operational;
+
+        if (!vObj.dimensions.has(dimName)) {
+          vObj.dimensions.set(dimName, {
+            id: 'dim_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            name: dimName,
+            description: '',
+            indicators: [],
+            items: []
+          });
+        }
+        const dObj = vObj.dimensions.get(dimName);
+
+        let indId = '';
+        if (indName) {
+          let existingInd = dObj.indicators.find(i => i.name.toLowerCase() === indName.toLowerCase());
+          if (!existingInd) {
+            existingInd = { id: 'ind_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), name: indName };
+            dObj.indicators.push(existingInd);
+          }
+          indId = existingInd.id;
+        }
+
+        if (itemText) {
+          dObj.items.push({
+            id: 'it_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            text: itemText,
+            indicatorId: indId,
+            responseType: 'Likert',
+            status: 'Pendiente'
+          });
+        }
+      });
+
+      const detectedVars = Array.from(varsMap.values()).map(v => ({
+        ...v,
+        dimensions: Array.from(v.dimensions.values())
+      }));
+
+      if (detectedVars.length === 0) {
+        showToast('No se pudieron identificar filas válidas.', 'warning');
+        return;
+      }
+
+      parsedMatrixBuffer = detectedVars;
+      const totalDims = detectedVars.reduce((a, v) => a + v.dimensions.length, 0);
+      const totalItems = detectedVars.reduce((a, v) => a + v.dimensions.reduce((da, d) => da + d.items.length, 0), 0);
+
+      document.getElementById('parsed-stats-badge').textContent = `${detectedVars.length} Var. | ${totalDims} Dim. | ${totalItems} Ítems`;
+      const listEl = document.getElementById('parsed-items-list');
+      listEl.innerHTML = detectedVars.map(v => `
+        <div class="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+          <div class="font-bold text-[#123B68] dark:text-[#35BDEB]">Variable: ${escapeHtml(v.name)}</div>
+          ${v.dimensions.map(d => `
+            <div class="ml-3 mt-1 text-slate-600 dark:text-slate-300">
+              • <strong>${escapeHtml(d.name)}</strong> (${d.indicators.length} indicadores, ${d.items.length} ítems)
+            </div>
+          `).join('')}
+        </div>
+      `).join('');
+
+      document.getElementById('import-guide-box').classList.add('hidden');
+      document.getElementById('parsed-preview-box').classList.remove('hidden');
+    }
+
+    function applyParsedStructureToProject() {
+      if (!parsedMatrixBuffer) return;
+      project.variables = [...project.variables, ...parsedMatrixBuffer];
+      parsedMatrixBuffer = null;
+      document.getElementById('parsed-preview-box').classList.add('hidden');
+      document.getElementById('import-guide-box').classList.remove('hidden');
+      document.getElementById('raw-matrix-paste').value = '';
+      triggerAutoSave();
+      renderVariablesStage();
+      showToast('Estructura incorporada correctamente. Puede revisarla en la Etapa 2.', 'success');
+      goToStage(2);
+    }
+
+    // -------------------------------------------------------------------------
+    // 7. ETAPA 2: GESTIÓN DE VARIABLES, DIMENSIONES, INDICADORES E ÍTEMS
+    // -------------------------------------------------------------------------
+    function addVariable() {
+      const idx = project.variables.length + 1;
+      project.variables.push({
+        id: 'var_' + Date.now(),
+        name: `Variable ${idx}`,
+        type: idx === 1 ? 'Independiente' : 'Dependiente',
+        conceptualDef: '',
+        operationalDef: '',
+        observations: '',
+        scaleId: project.likert.activeScaleId,
+        dimensions: [
+          {
+            id: 'dim_' + Date.now() + '_1',
+            name: 'Dimensión 1',
+            description: '',
+            indicators: [],
+            items: []
+          }
+        ]
+      });
+      triggerAutoSave();
+      renderVariablesStage();
+      showToast('Variable agregada.', 'success');
+    }
+
+    function removeVariable(varId) {
+      openConfirmDialog('Eliminar variable', '¿Está seguro de eliminar esta variable junto con todas sus dimensiones e ítems?', () => {
+        project.variables = project.variables.filter(v => v.id !== varId);
+        triggerAutoSave();
+        renderVariablesStage();
+        showToast('Variable eliminada.', 'info');
+      });
+    }
+
+    function updateVariableField(varId, field, value) {
+      const v = project.variables.find(x => x.id === varId);
+      if (v) {
+        v[field] = value;
+        triggerAutoSave();
+      }
+    }
+
+    function addDimension(varId) {
+      const v = project.variables.find(x => x.id === varId);
+      if (!v) return;
+      const dNum = v.dimensions.length + 1;
+      v.dimensions.push({
+        id: 'dim_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        name: `Dimensión ${dNum}`,
+        description: '',
+        indicators: [],
+        items: []
+      });
+      triggerAutoSave();
+      renderVariablesStage();
+    }
+
+    function removeDimension(varId, dimId) {
+      openConfirmDialog('Eliminar dimensión', '¿Desea eliminar esta dimensión y los ítems asociados a ella?', () => {
+        const v = project.variables.find(x => x.id === varId);
+        if (v) {
+          v.dimensions = v.dimensions.filter(d => d.id !== dimId);
+          triggerAutoSave();
+          renderVariablesStage();
+        }
+      });
+    }
+
+    function updateDimensionField(varId, dimId, field, value) {
+      const v = project.variables.find(x => x.id === varId);
+      const d = v?.dimensions.find(x => x.id === dimId);
+      if (d) {
+        d[field] = value;
+        triggerAutoSave();
+      }
+    }
+
+    function addIndicator(varId, dimId) {
+      const input = document.getElementById(`new-ind-input-${dimId}`);
+      const name = input?.value.trim();
+      if (!name) {
+        showToast('Escriba el nombre del indicador.', 'warning');
+        return;
+      }
+      const v = project.variables.find(x => x.id === varId);
+      const d = v?.dimensions.find(x => x.id === dimId);
+      if (d) {
+        d.indicators.push({ id: 'ind_' + Date.now(), name });
+        input.value = '';
+        triggerAutoSave();
+        renderVariablesStage();
+      }
+    }
+
+    function removeIndicator(varId, dimId, indId) {
+      const v = project.variables.find(x => x.id === varId);
+      const d = v?.dimensions.find(x => x.id === dimId);
+      if (d) {
+        d.indicators = d.indicators.filter(i => i.id !== indId);
+        d.items.forEach(it => { if (it.indicatorId === indId) it.indicatorId = ''; });
+        triggerAutoSave();
+        renderVariablesStage();
+      }
+    }
+
+    function addItem(varId, dimId) {
+      const v = project.variables.find(x => x.id === varId);
+      const d = v?.dimensions.find(x => x.id === dimId);
+      if (!d) return;
+      const defaultInd = d.indicators.length > 0 ? d.indicators[0].id : '';
+      d.items.push({
+        id: 'it_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        text: '',
+        indicatorId: defaultInd,
+        responseType: 'Likert',
+        status: 'Pendiente'
+      });
+      triggerAutoSave();
+      renderVariablesStage();
+    }
+
+    function updateItemField(varId, dimId, itemId, field, value) {
+      const v = project.variables.find(x => x.id === varId);
+      const d = v?.dimensions.find(x => x.id === dimId);
+      const it = d?.items.find(x => x.id === itemId);
+      if (it) {
+        it[field] = value;
+        triggerAutoSave();
+      }
+    }
+
+    function duplicateItem(varId, dimId, itemId) {
+      const v = project.variables.find(x => x.id === varId);
+      const d = v?.dimensions.find(x => x.id === dimId);
+      const idx = d?.items.findIndex(x => x.id === itemId);
+      if (idx !== -1 && idx !== undefined) {
+        const orig = d.items[idx];
+        d.items.splice(idx + 1, 0, {
+          ...orig,
+          id: 'it_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+          text: orig.text + ' (copia)'
+        });
+        triggerAutoSave();
+        renderVariablesStage();
+        showToast('Ítem duplicado.', 'info');
+      }
+    }
+
+    function deleteItem(varId, dimId, itemId) {
+      openConfirmDialog('Eliminar ítem', '¿Confirma que desea eliminar este ítem? La numeración se actualizará automáticamente.', () => {
+        const v = project.variables.find(x => x.id === varId);
+        const d = v?.dimensions.find(x => x.id === dimId);
+        if (d) {
+          d.items = d.items.filter(x => x.id !== itemId);
+          triggerAutoSave();
+          renderVariablesStage();
+        }
+      });
+    }
+
+    function moveItemOrder(varId, dimId, itemIndex, direction) {
+      const v = project.variables.find(x => x.id === varId);
+      const d = v?.dimensions.find(x => x.id === dimId);
+      if (!d) return;
+      const targetIndex = itemIndex + direction;
+      if (targetIndex < 0 || targetIndex >= d.items.length) return;
+      const temp = d.items[itemIndex];
+      d.items[itemIndex] = d.items[targetIndex];
+      d.items[targetIndex] = temp;
+      triggerAutoSave();
+      renderVariablesStage();
+    }
+
+    function moveItemToAnotherDimension(sourceVarId, sourceDimId, itemId, targetCompositeId) {
+      if (!targetCompositeId) return;
+      const [targetVarId, targetDimId] = targetCompositeId.split('::');
+      if (sourceVarId === targetVarId && sourceDimId === targetDimId) return;
+
+      const sVar = project.variables.find(x => x.id === sourceVarId);
+      const sDim = sVar?.dimensions.find(x => x.id === sourceDimId);
+      const itemIdx = sDim?.items.findIndex(x => x.id === itemId);
+      if (itemIdx === -1 || itemIdx === undefined) return;
+
+      const [movedItem] = sDim.items.splice(itemIdx, 1);
+      movedItem.indicatorId = '';
+
+      const tVar = project.variables.find(x => x.id === targetVarId);
+      const tDim = tVar?.dimensions.find(x => x.id === targetDimId);
+      if (tDim) {
+        tDim.items.push(movedItem);
+        triggerAutoSave();
+        renderVariablesStage();
+        showToast('Ítem movido a otra dimensión.', 'success');
+      }
+    }
+
+    function renderVariablesStage() {
+      const container = document.getElementById('variables-container');
+      if (!container) return;
+
+      if (project.variables.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-10 text-center border-2 border-dashed border-slate-300 dark:border-slate-700">
+            <div class="w-14 h-14 rounded-2xl bg-[#E7F6FC] dark:bg-slate-800 text-[#1769AA] dark:text-[#35BDEB] flex items-center justify-center mx-auto mb-3">
+              <i data-lucide="folder-plus" class="w-7 h-7"></i>
+            </div>
+            <h4 class="text-base font-bold text-[#123B68] dark:text-white">Aún no ha agregado variables de investigación</h4>
+            <p class="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto mt-1 mb-4">
+              Inicie agregando su primera variable (ej. Independiente o Dependiente) o importe su tabla de operacionalización desde la Etapa 1.
+            </p>
+            <button onclick="addVariable()" class="btn-unasam-primary px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-2">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Crear primera variable</span>
+            </button>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      // Lista global de dimensiones para permitir mover ítems entre dimensiones
+      const allDimensionsOptions = [];
+      project.variables.forEach(v => {
+        v.dimensions.forEach(d => {
+          allDimensionsOptions.push({
+            value: `${v.id}::${d.id}`,
+            label: `${v.name} → ${d.name}`
+          });
+        });
+      });
+
+      let correlativeCounter = 0;
+
+      container.innerHTML = project.variables.map((v, vIdx) => `
+        <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
+          <!-- Cabecera de Variable -->
+          <div class="p-5 bg-gradient-to-r from-[#123B68] to-[#1769AA] text-white flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 flex-1 min-w-[240px]">
+              <span class="px-2.5 py-1 rounded-lg bg-[#35BDEB] text-[#123B68] font-extrabold text-xs">V${vIdx + 1}</span>
+              <input type="text" value="${escapeHtml(v.name)}" oninput="updateVariableField('${v.id}', 'name', this.value)"
+                class="bg-white/15 hover:bg-white/20 focus:bg-white focus:text-slate-900 px-3 py-1.5 rounded-xl text-sm sm:text-base font-bold text-white outline-none transition w-full max-w-md" />
+            </div>
+            <div class="flex items-center gap-2">
+              <select onchange="updateVariableField('${v.id}', 'type', this.value)" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/15 text-white border border-white/25 outline-none">
+                ${['Independiente', 'Dependiente', 'Interviniente', 'Control', 'Otra'].map(t => `
+                  <option value="${t}" class="text-slate-900" ${v.type === t ? 'selected' : ''}>Tipo: ${t}</option>
+                `).join('')}
+              </select>
+              <button onclick="removeVariable('${v.id}')" class="p-2 rounded-xl bg-red-500/20 hover:bg-red-600 text-white transition" title="Eliminar variable">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Definiciones conceptual y operacional -->
+          <div class="p-5 bg-[#F3FAFE] dark:bg-slate-800/40 border-b border-slate-200 dark:border-slate-800 grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-[11px] font-bold text-[#123B68] dark:text-[#35BDEB] mb-1">Definición conceptual</label>
+              <textarea rows="2" oninput="updateVariableField('${v.id}', 'conceptualDef', this.value)" placeholder="Sustento teórico según autor..." class="w-full p-2.5 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">${escapeHtml(v.conceptualDef)}</textarea>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-[#123B68] dark:text-[#35BDEB] mb-1">Definición operacional</label>
+              <textarea rows="2" oninput="updateVariableField('${v.id}', 'operationalDef', this.value)" placeholder="Forma en que será medida..." class="w-full p-2.5 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">${escapeHtml(v.operationalDef)}</textarea>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-[#123B68] dark:text-[#35BDEB] mb-1">Observaciones metodológicas</label>
+              <textarea rows="2" oninput="updateVariableField('${v.id}', 'observations', this.value)" placeholder="Notas opcionales..." class="w-full p-2.5 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">${escapeHtml(v.observations || '')}</textarea>
+            </div>
+          </div>
+
+          <!-- Dimensiones de la variable -->
+          <div class="p-5 space-y-5">
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Dimensiones de "${escapeHtml(v.name)}" (${v.dimensions.length})
+              </h4>
+              <button onclick="addDimension('${v.id}')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[#E7F6FC] dark:bg-slate-800 text-[#1769AA] dark:text-[#35BDEB] border border-[#35BDEB]/40 hover:bg-[#d5effa] flex items-center gap-1.5 transition">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>Agregar Dimensión</span>
+              </button>
+            </div>
+
+            ${v.dimensions.map((d, dIdx) => `
+              <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/80 p-4 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+                  <div class="flex items-center gap-2.5 flex-1 min-w-[220px]">
+                    <span class="px-2 py-0.5 rounded bg-[#1769AA]/10 text-[#1769AA] dark:text-[#35BDEB] font-bold text-xs">D${vIdx + 1}.${dIdx + 1}</span>
+                    <input type="text" value="${escapeHtml(d.name)}" oninput="updateDimensionField('${v.id}', '${d.id}', 'name', this.value)"
+                      class="font-bold text-sm text-[#123B68] dark:text-white bg-transparent border-b border-transparent focus:border-[#1769AA] outline-none px-1 py-0.5 flex-1" />
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <input type="text" value="${escapeHtml(d.description)}" oninput="updateDimensionField('${v.id}', '${d.id}', 'description', this.value)"
+                      placeholder="Descripción breve de la dimensión..." class="text-xs px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 w-56 hidden sm:block" />
+                    <button onclick="removeDimension('${v.id}', '${d.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 transition" title="Eliminar dimensión">
+                      <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Indicadores de la dimensión -->
+                <div class="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <span class="text-[11px] font-bold text-slate-600 dark:text-slate-300">Indicadores asociados:</span>
+                    <div class="flex items-center gap-1.5">
+                      <input type="text" id="new-ind-input-${d.id}" placeholder="Nuevo indicador..." onkeydown="if(event.key==='Enter') addIndicator('${v.id}', '${d.id}')"
+                        class="px-2.5 py-1 text-xs rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900" />
+                      <button onclick="addIndicator('${v.id}', '${d.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#1769AA] text-white hover:bg-[#123B68]">+ Indicador</button>
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${d.indicators.length === 0
+                      ? '<span class="text-[11px] text-slate-400 italic">Sin indicadores definidos aún.</span>'
+                      : d.indicators.map(ind => `
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200">
+                          <span>${escapeHtml(ind.name)}</span>
+                          <button onclick="removeIndicator('${v.id}', '${d.id}', '${ind.id}')" class="text-slate-400 hover:text-red-500" title="Quitar indicador">&times;</button>
+                        </span>
+                      `).join('')}
+                  </div>
+                </div>
+
+                <!-- Ítems de la dimensión -->
+                <div class="space-y-2.5">
+                  ${d.items.map((it, itIdx) => {
+                    correlativeCounter++;
+                    return `
+                      <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-[#F3FAFE]/50 dark:bg-slate-800/30 flex flex-col lg:flex-row lg:items-center gap-3">
+                        <div class="flex items-center gap-2.5 flex-1">
+                          <span class="w-8 h-8 rounded-lg bg-[#123B68] text-white font-bold text-xs flex items-center justify-center shrink-0">
+                            ${correlativeCounter}
+                          </span>
+                          <input type="text" value="${escapeHtml(it.text)}" oninput="updateItemField('${v.id}', '${d.id}', '${it.id}', 'text', this.value)"
+                            placeholder="Redacte el enunciado del ítem ${correlativeCounter}..."
+                            class="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-[#1769AA] outline-none" />
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2 justify-end">
+                          <!-- Selector de Indicador -->
+                          <select onchange="updateItemField('${v.id}', '${d.id}', '${it.id}', 'indicatorId', this.value)" title="Indicador asociado"
+                            class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 max-w-[160px]">
+                            <option value="">Sin indicador</option>
+                            ${d.indicators.map(ind => `<option value="${ind.id}" ${it.indicatorId === ind.id ? 'selected' : ''}>Ind: ${escapeHtml(ind.name)}</option>`).join('')}
+                          </select>
+
+                          <!-- Mover a otra dimensión -->
+                          ${allDimensionsOptions.length > 1 ? `
+                            <select onchange="moveItemToAnotherDimension('${v.id}', '${d.id}', '${it.id}', this.value)" title="Mover a otra dimensión"
+                              class="px-2 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 max-w-[140px]">
+                              <option value="">Mover a...</option>
+                              ${allDimensionsOptions.filter(opt => opt.value !== `${v.id}::${d.id}`).map(opt => `<option value="${opt.value}">${escapeHtml(opt.label)}</option>`).join('')}
+                            </select>
+                          ` : ''}
+
+                          <!-- Estado de revisión -->
+                          <select onchange="updateItemField('${v.id}', '${d.id}', '${it.id}', 'status', this.value)"
+                            class="px-2 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900">
+                            <option value="Pendiente" ${it.status === 'Pendiente' ? 'selected' : ''}>Pendiente</option>
+                            <option value="Revisado" ${it.status === 'Revisado' ? 'selected' : ''}>Revisado</option>
+                          </select>
+
+                          <!-- Reordenar / Duplicar / Eliminar -->
+                          <div class="flex items-center gap-1">
+                            <button onclick="moveItemOrder('${v.id}', '${d.id}', ${itIdx}, -1)" ${itIdx === 0 ? 'disabled' : ''} class="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-white disabled:opacity-30" title="Subir ítem">
+                              <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button onclick="moveItemOrder('${v.id}', '${d.id}', ${itIdx}, 1)" ${itIdx === d.items.length - 1 ? 'disabled' : ''} class="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-white disabled:opacity-30" title="Bajar ítem">
+                              <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button onclick="duplicateItem('${v.id}', '${d.id}', '${it.id}')" class="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-white text-[#1769AA]" title="Duplicar ítem">
+                              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button onclick="deleteItem('${v.id}', '${d.id}', '${it.id}')" class="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-red-50 text-red-600" title="Eliminar ítem">
+                              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+
+                  <button onclick="addItem('${v.id}', '${d.id}')" class="w-full py-2 rounded-xl border border-dashed border-[#1769AA]/50 text-xs font-semibold text-[#1769AA] dark:text-[#35BDEB] hover:bg-[#E7F6FC]/60 dark:hover:bg-slate-800/60 flex items-center justify-center gap-1.5 transition">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>Agregar ítem en "${escapeHtml(d.name)}"</span>
+                  </button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+
+      lucide.createIcons();
+    }
+
+    // Modal de importación masiva de ítems
+    function openBulkItemsModal() {
+      if (project.variables.length === 0) {
+        showToast('Primero cree al menos una variable y dimensión.', 'warning');
+        return;
+      }
+      const dimSelect = document.getElementById('bulk-target-dimension');
+      dimSelect.innerHTML = '';
+      project.variables.forEach(v => {
+        v.dimensions.forEach(d => {
+          const opt = document.createElement('option');
+          opt.value = `${v.id}::${d.id}`;
+          opt.textContent = `${v.name} → ${d.name}`;
+          dimSelect.appendChild(opt);
+        });
+      });
+      updateBulkIndicatorSelect();
+      openModal('bulk-items-modal');
+    }
+
+    function updateBulkIndicatorSelect() {
+      const val = document.getElementById('bulk-target-dimension').value;
+      const [varId, dimId] = val.split('::');
+      const v = project.variables.find(x => x.id === varId);
+      const d = v?.dimensions.find(x => x.id === dimId);
+      const indSelect = document.getElementById('bulk-target-indicator');
+      indSelect.innerHTML = '<option value="">Sin indicador específico</option>';
+      (d?.indicators || []).forEach(ind => {
+        const opt = document.createElement('option');
+        opt.value = ind.id;
+        opt.textContent = ind.name;
+        indSelect.appendChild(opt);
+      });
+    }
+
+    function processBulkItemsImport() {
+      const val = document.getElementById('bulk-target-dimension').value;
+      const indId = document.getElementById('bulk-target-indicator').value;
+      const text = document.getElementById('bulk-items-textarea').value.trim();
+      if (!text) return;
+
+      const [varId, dimId] = val.split('::');
+      const v = project.variables.find(x => x.id === varId);
+      const d = v?.dimensions.find(x => x.id === dimId);
+      if (!d) return;
+
+      const lines = text.split(/\r?\n/).map(l => l.replace(/^\d+[\.\)\-\s]+/, '').trim()).filter(Boolean);
+      lines.forEach(line => {
+        d.items.push({
+          id: 'it_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          text: line,
+          indicatorId: indId,
+          responseType: 'Likert',
+          status: 'Pendiente'
+        });
+      });
+
+      document.getElementById('bulk-items-textarea').value = '';
+      closeModal('bulk-items-modal');
+      triggerAutoSave();
+      renderVariablesStage();
+      showToast(`${lines.length} ítems agregados correctamente.`, 'success');
+    }
+
+    // Herramienta de Revisión Metodológica (Sugerencias no invasivas)
+    function runMethodologicalReview() {
+      const suggestions = [];
+      const seenTexts = new Map();
+      let num = 0;
+
+      if (project.variables.length === 0) {
+        suggestions.push({ type: 'warning', msg: 'El instrumento aún no tiene variables registradas.' });
+      }
+
+      project.variables.forEach(v => {
+        if (v.dimensions.length === 0) {
+          suggestions.push({ type: 'warning', msg: `La variable "${v.name}" no tiene dimensiones asociadas.` });
+        }
+        v.dimensions.forEach(d => {
+          if (d.items.length === 0) {
+            suggestions.push({ type: 'warning', msg: `La dimensión "${d.name}" (${v.name}) no contiene ítems.` });
+          }
+          d.items.forEach(it => {
+            num++;
+            const clean = it.text.trim();
+            const lower = clean.toLowerCase();
+
+            if (!clean || clean.length < 12) {
+              suggestions.push({ type: 'error', msg: `Ítem #${num}: Enunciado vacío o demasiado corto ("${clean}"). Revise que exprese una proposición completa.` });
+            }
+            if (seenTexts.has(lower) && lower.length > 0) {
+              suggestions.push({ type: 'warning', msg: `Ítem #${num}: Posible ítem duplicado con el Ítem #${seenTexts.get(lower)}.` });
+            } else if (lower) {
+              seenTexts.set(lower, num);
+            }
+            if (!it.indicatorId) {
+              suggestions.push({ type: 'info', msg: `Ítem #${num}: No tiene un indicador específico asociado en la matriz.` });
+            }
+            if (lower.includes(' y/o ') || (lower.split(' y ').length > 2)) {
+              suggestions.push({ type: 'info', msg: `Ítem #${num}: Contiene múltiples conectores ("y" / "y/o"). Verifique que no evalúe dos ideas distintas en una sola pregunta.` });
+            }
+          });
+        });
+      });
+
+      const panel = document.getElementById('methodological-review-panel');
+      const resultsEl = document.getElementById('methodological-review-results');
+      panel.classList.remove('hidden');
+
+      if (suggestions.length === 0) {
+        resultsEl.innerHTML = `<div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 font-medium">No se detectaron observaciones estructurales básicas en los ${num} ítems revisados.</div>`;
+      } else {
+        resultsEl.innerHTML = suggestions.map(s => `
+          <div class="p-2.5 rounded-xl bg-amber-50/70 dark:bg-slate-800 border border-amber-200/70 dark:border-slate-700 flex items-start gap-2">
+            <span class="font-bold text-amber-600">•</span>
+            <span>${escapeHtml(s.msg)}</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 8. ETAPA 3: ESCALA LIKERT HORIZONTAL ESTRICTA 5 -> 4 -> 3 -> 2 -> 1
+    // -------------------------------------------------------------------------
+    function renderLikertStage() {
+      const grid = document.getElementById('likert-cards-grid');
+      if (!grid) return;
+
+      const showEmojis = project.likert.showEmojis;
+      document.getElementById('likert-show-emojis').checked = showEmojis;
+
+      const scaleKeys = ['graduado', 'frecuencia', 'acuerdo', 'veracidad', 'personalizada'];
+
+      grid.innerHTML = scaleKeys.map(key => {
+        const sc = project.likert.scales[key];
+        const isActive = project.likert.activeScaleId === key;
+
+        // GARANTÍA DE ORDEN ESTRICTO: 5 -> 4 -> 3 -> 2 -> 1
+        const orderedOptions = [5, 4, 3, 2, 1].map(val => sc.options.find(o => o.value === val));
+
+        return `
+          <div onclick="selectLikertScale('${key}')" class="likert-card ${isActive ? 'active' : ''} rounded-2xl p-5 cursor-pointer select-none">
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-2.5">
+                <span class="w-4 h-4 rounded-full border-2 flex items-center justify-center ${isActive ? 'border-[#1769AA] dark:border-[#35BDEB]' : 'border-slate-400'}">
+                  ${isActive ? '<span class="w-2 h-2 rounded-full bg-[#1769AA] dark:bg-[#35BDEB]"></span>' : ''}
+                </span>
+                <h4 class="font-bold text-sm sm:text-base text-[#123B68] dark:text-white">${escapeHtml(sc.name)}</h4>
+              </div>
+              <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${isActive ? 'bg-[#1769AA] text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}">
+                ${isActive ? 'Seleccionada' : '5 → 1'}
+              </span>
+            </div>
+
+            <!-- 5 Círculos Horizontales: 5 (izquierda) hasta 1 (derecha) -->
+            <div class="grid grid-cols-5 gap-2 text-center items-start">
+              ${orderedOptions.map(opt => `
+                <div class="flex flex-col items-center">
+                  ${showEmojis ? `<span class="text-lg mb-1 leading-none">${opt.emoji}</span>` : ''}
+                  <div class="likert-circle">${opt.value}</div>
+                  <span class="mt-2 text-[11px] sm:text-xs font-medium text-slate-700 dark:text-slate-200 leading-tight px-0.5">
+                    ${escapeHtml(opt.label)}
+                  </span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Renderizar editor de etiquetas para la escala activa
+      const activeScale = project.likert.scales[project.likert.activeScaleId];
+      document.getElementById('active-scale-name-badge').textContent = activeScale.name;
+      const editorEl = document.getElementById('likert-labels-editor');
+      editorEl.innerHTML = [5, 4, 3, 2, 1].map(val => {
+        const opt = activeScale.options.find(o => o.value === val);
+        return `
+          <div class="bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-extrabold text-[#1769AA] dark:text-[#35BDEB]">Valor ${val}</span>
+              ${showEmojis ? `<span>${opt.emoji}</span>` : ''}
+            </div>
+            <input type="text" value="${escapeHtml(opt.label)}" oninput="updateLikertOptionLabel(${val}, this.value)"
+              class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-600 bg-[#F3FAFE] dark:bg-slate-800 focus:ring-2 focus:ring-[#1769AA] outline-none" />
+          </div>
+        `;
+      }).join('');
+
+      // Asignación por variable
+      const varAssignEl = document.getElementById('variable-scales-assignment');
+      if (project.variables.length === 0) {
+        varAssignEl.innerHTML = '<p class="text-xs text-slate-400 italic">Agregue variables en la Etapa 2 para configurar escalas diferenciadas por sección.</p>';
+      } else {
+        varAssignEl.innerHTML = project.variables.map(v => `
+          <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-[#F3FAFE] dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+            <span class="text-xs font-bold text-[#123B68] dark:text-white">${escapeHtml(v.name)}</span>
+            <select onchange="updateVariableScale('${v.id}', this.value)" class="px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900">
+              ${scaleKeys.map(k => `<option value="${k}" ${(v.scaleId || project.likert.activeScaleId) === k ? 'selected' : ''}>${escapeHtml(project.likert.scales[k].name)}</option>`).join('')}
+            </select>
+          </div>
+        `).join('');
+      }
+
+      // Vista previa interactiva de escala
+      renderLikertInteractiveDemo();
+    }
+
+    function selectLikertScale(scaleId) {
+      project.likert.activeScaleId = scaleId;
+      // Actualizar también las variables que no tengan override explícito o sincronizar
+      project.variables.forEach(v => {
+        if (!v.customScaleOverride) v.scaleId = scaleId;
+      });
+      triggerAutoSave();
+      renderLikertStage();
+    }
+
+    function updateVariableScale(varId, scaleId) {
+      const v = project.variables.find(x => x.id === varId);
+      if (v) {
+        v.scaleId = scaleId;
+        v.customScaleOverride = true;
+        triggerAutoSave();
+      }
+    }
+
+    function applyGlobalScaleToAllVariables() {
+      const globalId = project.likert.activeScaleId;
+      project.variables.forEach(v => {
+        v.scaleId = globalId;
+        v.customScaleOverride = false;
+      });
+      triggerAutoSave();
+      renderLikertStage();
+      showToast('Escala principal aplicada a todas las variables.', 'success');
+    }
+
+    function toggleLikertEmojis(checked) {
+      project.likert.showEmojis = checked;
+      triggerAutoSave();
+      renderLikertStage();
+    }
+
+    function updateLikertOptionLabel(value, newLabel) {
+      const activeScale = project.likert.scales[project.likert.activeScaleId];
+      const opt = activeScale.options.find(o => o.value === value);
+      if (opt) {
+        opt.label = newLabel;
+        triggerAutoSave();
+        renderLikertInteractiveDemo();
+        // Actualizar solo los textos de la tarjeta activa sin perder foco del input
+        renderLikertCardLabelsOnly();
+      }
+    }
+
+    function renderLikertCardLabelsOnly() {
+      // Actualiza vista previa y permite mantener el foco mientras se escribe
+      renderLikertInteractiveDemo();
+    }
+
+    function renderLikertInteractiveDemo() {
+      const demoEl = document.getElementById('likert-interactive-demo');
+      if (!demoEl) return;
+      const activeScale = project.likert.scales[project.likert.activeScaleId];
+      const showEmojis = project.likert.showEmojis;
+
+      // Buscar el primer ítem real si existe
+      let firstItemText = 'Ejemplo: La organización promueve la mejora continua en sus procesos administrativos.';
+      for (const v of project.variables) {
+        for (const d of v.dimensions) {
+          if (d.items.length > 0 && d.items[0].text.trim()) {
+            firstItemText = `1. ${d.items[0].text}`;
+            break;
+          }
+        }
+      }
+      document.getElementById('likert-preview-sample-question').textContent = firstItemText;
+
+      demoEl.innerHTML = [5, 4, 3, 2, 1].map(val => {
+        const opt = activeScale.options.find(o => o.value === val);
+        const selected = demoSelectedLikertVal === val;
+        return `
+          <button type="button" onclick="demoSelectedLikertVal=${val}; renderLikertInteractiveDemo();"
+            class="p-3 rounded-2xl border-2 transition flex flex-col items-center text-center ${
+              selected
+                ? 'border-[#1769AA] bg-[#E7F6FC] dark:bg-slate-800 shadow-md scale-[1.03]'
+                : 'border-slate-200 dark:border-slate-700 hover:border-[#35BDEB]'
+            }">
+            ${showEmojis ? `<span class="text-xl mb-1">${opt.emoji}</span>` : ''}
+            <span class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-base ${
+              selected ? 'bg-[#123B68] text-white' : 'bg-slate-100 dark:bg-slate-800 text-[#123B68] dark:text-white'
+            }">${val}</span>
+            <span class="mt-2 text-xs font-semibold text-slate-700 dark:text-slate-200 leading-tight">${escapeHtml(opt.label)}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    // -------------------------------------------------------------------------
+    // 9. ETAPA 4: CLÁUSULA LEGAL Y CONSENTIMIENTO INFORMADO
+    // -------------------------------------------------------------------------
+    function renderConsentStage() {
+      const c = project.consent;
+      document.getElementById('consent-requirement').value = c.requirement;
+      document.getElementById('consent-presentation').value = c.presentation;
+      document.getElementById('consent-purpose').value = c.purpose;
+      document.getElementById('consent-voluntary').value = c.voluntary;
+      document.getElementById('consent-confidentiality').value = c.confidentiality;
+      document.getElementById('consent-dataTreatment').value = c.dataTreatment;
+      document.getElementById('consent-academicUse').value = c.academicUse;
+      document.getElementById('consent-rightToWithdraw').value = c.rightToWithdraw;
+      document.getElementById('consent-contact').value = c.contact;
+
+      const preview = document.getElementById('consent-preview-box');
+      if (c.requirement === 'no_requerido') {
+        preview.innerHTML = '<p class="italic text-slate-500">El consentimiento informado está configurado como "No requerido" y no se incluirá en el cuestionario.</p>';
+      } else {
+        preview.innerHTML = `
+          <div class="font-bold text-[#123B68] dark:text-[#35BDEB] uppercase text-[11px]">Consentimiento Informado (${c.requirement === 'obligatorio' ? 'Obligatorio' : 'Opcional'})</div>
+          <p>${escapeHtml(c.presentation)}</p>
+          <p><strong>Propósito:</strong> ${escapeHtml(c.purpose)}</p>
+          <p><strong>Condiciones:</strong> ${escapeHtml(c.voluntary)} ${escapeHtml(c.confidentiality)} ${escapeHtml(c.dataTreatment)} ${escapeHtml(c.academicUse)}</p>
+          <p>${escapeHtml(c.rightToWithdraw)}</p>
+          ${c.contact ? `<p class="pt-1 border-t border-slate-200 dark:border-slate-700"><strong>Contacto:</strong> ${escapeHtml(c.contact)}</p>` : ''}
+        `;
+      }
+      validateConsentPreviewTest();
+    }
+
+    function updateConsentField(field, val) {
+      project.consent[field] = val;
+      triggerAutoSave();
+      renderConsentStage();
+    }
+
+    function validateConsentPreviewTest() {
+      const checked = document.getElementById('consent-test-checkbox')?.checked;
+      const fb = document.getElementById('consent-test-feedback');
+      if (!fb) return;
+      if (project.consent.requirement === 'obligatorio' && !checked) {
+        fb.textContent = 'Estado: El participante debe marcar la casilla antes de avanzar.';
+        fb.className = 'text-[11px] mt-2 text-amber-600 font-medium';
+      } else {
+        fb.textContent = 'Estado: Participación habilitada para continuar al cuestionario.';
+        fb.className = 'text-[11px] mt-2 text-emerald-600 font-medium';
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 10. ETAPA 5: DATOS SOCIODEMOGRÁFICOS
+    // -------------------------------------------------------------------------
+    function addDemographicField(preset) {
+      const templates = {
+        edad: { label: 'Edad', type: 'number', required: true, options: [] },
+        sexo: { label: 'Sexo', type: 'radio', required: true, options: ['Femenino', 'Masculino'] },
+        estado_civil: { label: 'Estado civil', type: 'select', required: false, options: ['Soltero(a)', 'Casado(a)', 'Conviviente', 'Divorciado(a)', 'Viudo(a)'] },
+        nivel_educativo: { label: 'Nivel educativo', type: 'select', required: true, options: ['Primaria', 'Secundaria', 'Técnico superior', 'Universitario', 'Posgrado'] },
+        ocupacion: { label: 'Ocupación o cargo', type: 'text', required: false, options: [] },
+        residencia: { label: 'Lugar de residencia', type: 'text', required: false, options: [] },
+        custom: { label: 'Nuevo dato general', type: 'radio', required: false, options: ['Opción 1', 'Opción 2'] }
+      };
+      const tpl = templates[preset] || templates.custom;
+      project.demographics.push({
+        id: 'dem_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        ...JSON.parse(JSON.stringify(tpl))
+      });
+      triggerAutoSave();
+      renderDemographicsStage();
+    }
+
+    function removeDemographicField(id) {
+      project.demographics = project.demographics.filter(d => d.id !== id);
+      triggerAutoSave();
+      renderDemographicsStage();
+    }
+
+    function moveDemographicField(idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= project.demographics.length) return;
+      const tmp = project.demographics[idx];
+      project.demographics[idx] = project.demographics[target];
+      project.demographics[target] = tmp;
+      triggerAutoSave();
+      renderDemographicsStage();
+    }
+
+    function updateDemographicField(id, field, val) {
+      const item = project.demographics.find(d => d.id === id);
+      if (item) {
+        item[field] = val;
+        triggerAutoSave();
+        if (field === 'type') renderDemographicsStage();
+      }
+    }
+
+    function addDemographicOption(id) {
+      const item = project.demographics.find(d => d.id === id);
+      if (item) {
+        item.options.push(`Opción ${item.options.length + 1}`);
+        triggerAutoSave();
+        renderDemographicsStage();
+      }
+    }
+
+    function updateDemographicOption(id, optIdx, val) {
+      const item = project.demographics.find(d => d.id === id);
+      if (item) {
+        item.options[optIdx] = val;
+        triggerAutoSave();
+      }
+    }
+
+    function removeDemographicOption(id, optIdx) {
+      const item = project.demographics.find(d => d.id === id);
+      if (item) {
+        item.options.splice(optIdx, 1);
+        triggerAutoSave();
+        renderDemographicsStage();
+      }
+    }
+
+    function renderDemographicsStage() {
+      const list = document.getElementById('demographics-list');
+      if (!list) return;
+
+      if (project.demographics.length === 0) {
+        list.innerHTML = `
+          <div class="p-8 text-center rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-xs text-slate-500">
+            No se han incorporado preguntas sociodemográficas. Use los botones superiores si desea añadir datos generales del encuestado.
+          </div>
+        `;
+        return;
+      }
+
+      const typesList = [
+        { val: 'text', label: 'Texto corto' },
+        { val: 'textarea', label: 'Texto largo' },
+        { val: 'radio', label: 'Selección única' },
+        { val: 'checkbox', label: 'Selección múltiple' },
+        { val: 'select', label: 'Lista desplegable' },
+        { val: 'date', label: 'Fecha' },
+        { val: 'number', label: 'Número' },
+        { val: 'range', label: 'Rango' },
+      ];
+
+      list.innerHTML = project.demographics.map((dem, idx) => {
+        const hasOptions = ['radio', 'checkbox', 'select'].includes(dem.type);
+        return `
+          <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F3FAFE]/60 dark:bg-slate-800/40 space-y-3">
+            <div class="flex flex-wrap items-center gap-3">
+              <span class="w-7 h-7 rounded-lg bg-[#1769AA] text-white text-xs font-bold flex items-center justify-center">${idx + 1}</span>
+              <input type="text" value="${escapeHtml(dem.label)}" oninput="updateDemographicField('${dem.id}', 'label', this.value)"
+                class="flex-1 min-w-[200px] px-3 py-2 text-xs sm:text-sm font-semibold rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900" />
+
+              <select onchange="updateDemographicField('${dem.id}', 'type', this.value)" class="px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900">
+                ${typesList.map(t => `<option value="${t.val}" ${dem.type === t.val ? 'selected' : ''}>${t.label}</option>`).join('')}
+              </select>
+
+              <label class="flex items-center gap-1.5 text-xs font-medium cursor-pointer">
+                <input type="checkbox" ${dem.required ? 'checked' : ''} onchange="updateDemographicField('${dem.id}', 'required', this.checked)" class="accent-[#1769AA]" />
+                <span>Obligatorio</span>
+              </label>
+
+              <div class="flex items-center gap-1">
+                <button onclick="moveDemographicField(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 disabled:opacity-30"><i data-lucide="chevron-up" class="w-3.5 h-3.5"></i></button>
+                <button onclick="moveDemographicField(${idx}, 1)" ${idx === project.demographics.length - 1 ? 'disabled' : ''} class="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 disabled:opacity-30"><i data-lucide="chevron-down" class="w-3.5 h-3.5"></i></button>
+                <button onclick="removeDemographicField('${dem.id}')" class="p-1.5 rounded-lg text-red-600 hover:bg-red-50"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </div>
+
+            ${hasOptions ? `
+              <div class="pl-9 space-y-2">
+                <div class="flex flex-wrap gap-2">
+                  ${dem.options.map((opt, oIdx) => `
+                    <div class="flex items-center gap-1 bg-white dark:bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700">
+                      <input type="text" value="${escapeHtml(opt)}" oninput="updateDemographicOption('${dem.id}', ${oIdx}, this.value)" class="text-xs bg-transparent outline-none w-32" />
+                      <button onclick="removeDemographicOption('${dem.id}', ${oIdx})" class="text-slate-400 hover:text-red-500 text-xs">&times;</button>
+                    </div>
+                  `).join('')}
+                  <button onclick="addDemographicOption('${dem.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-[#1769AA] border border-dashed border-[#1769AA]/50 hover:bg-white">+ Opción</button>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    // -------------------------------------------------------------------------
+    // 11. ETAPA 6: VISTA PREVIA DOCUMENTAL Y EXPORTACIONES REALES (WORD/PDF/XLSX/CSV)
+    // -------------------------------------------------------------------------
+    function renderDocumentPreview() {
+      const area = document.getElementById('printable-instrument-area');
+      if (!area) return;
+
+      const m = project.meta;
+      const c = project.consent;
+      let itemCounter = 0;
+
+      const logoImg = document.getElementById('institutional-logo-img');
+      const hasCustomLogo = logoImg && !logoImg.classList.contains('hidden') && logoImg.src;
+
+      let html = `
+        <!-- Portada / Encabezado Académico -->
+        <div class="text-center border-b-2 border-[#123B68] pb-6 mb-6">
+          ${hasCustomLogo ? `<img src="${logoImg.src}" alt="Escudo Institucional" class="h-16 mx-auto mb-3 object-contain" />` : ''}
+          <div class="text-sm font-bold uppercase tracking-wide text-[#123B68]">${escapeHtml(m.institution || 'Universidad Nacional Santiago Antúnez de Mayolo')}</div>
+          <div class="text-xs font-semibold text-[#1769AA] mt-0.5">${escapeHtml(m.faculty || 'Escuela Profesional de Administración')}</div>
+          <h1 class="text-xl sm:text-2xl font-bold text-slate-900 mt-4 uppercase">${escapeHtml(m.instrumentTitle || 'INSTRUMENTO DE RECOLECCIÓN DE DATOS')}</h1>
+          ${m.researchName ? `<p class="text-xs text-slate-600 mt-2 max-w-2xl mx-auto"><strong>Investigación:</strong> ${escapeHtml(m.researchName)}</p>` : ''}
+          <div class="mt-3 flex flex-wrap justify-center gap-x-6 gap-y-1 text-[11px] text-slate-500">
+            ${m.author ? `<span><strong>Investigador:</strong> ${escapeHtml(m.author)}</span>` : ''}
+            ${m.location ? `<span><strong>Lugar:</strong> ${escapeHtml(m.location)}</span>` : ''}
+            ${m.date ? `<span><strong>Fecha:</strong> ${escapeHtml(m.date)}</span>` : ''}
+          </div>
+        </div>
+
+        <!-- Objetivo del instrumento -->
+        ${m.instrumentObjective ? `
+          <div class="mb-5 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+            <strong class="text-[#123B68] uppercase">Objetivo del instrumento:</strong> ${escapeHtml(m.instrumentObjective)}
+          </div>
+        ` : ''}
+
+        <!-- Consentimiento Informado -->
+        ${c.requirement !== 'no_requerido' ? `
+          <div class="mb-6 p-4 rounded-xl border border-slate-300 bg-[#F3FAFE] text-xs space-y-1.5">
+            <div class="font-bold text-[#123B68] uppercase">I. Consentimiento Informado</div>
+            <p>${escapeHtml(c.presentation)} ${escapeHtml(c.purpose)}</p>
+            <p>${escapeHtml(c.voluntary)} ${escapeHtml(c.confidentiality)} ${escapeHtml(c.dataTreatment)} ${escapeHtml(c.academicUse)} ${escapeHtml(c.rightToWithdraw)}</p>
+            ${c.contact ? `<p><strong>Contacto:</strong> ${escapeHtml(c.contact)}</p>` : ''}
+            <div class="pt-2 font-semibold text-slate-900">
+              [ &nbsp; ] He leído y acepto participar voluntariamente en esta investigación.
+            </div>
+          </div>
+        ` : ''}
+
+        <!-- Datos Sociodemográficos -->
+        ${project.demographics.length > 0 ? `
+          <div class="mb-6">
+            <h2 class="text-sm font-bold uppercase text-[#123B68] border-b border-slate-300 pb-1.5 mb-3">II. Datos Generales / Sociodemográficos</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              ${project.demographics.map((dem, i) => `
+                <div class="p-2.5 rounded-lg border border-slate-200">
+                  <div class="font-semibold text-slate-800">${i + 1}. ${escapeHtml(dem.label)} ${dem.required ? '*' : ''}</div>
+                  <div class="mt-1.5 text-slate-600">
+                    ${['radio', 'checkbox', 'select'].includes(dem.type)
+                      ? dem.options.map(o => `<span class="inline-block mr-3">( &nbsp; ) ${escapeHtml(o)}</span>`).join('')
+                      : '_____________________________________'}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        <!-- Instrucciones -->
+        <div class="mb-6 p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 text-xs">
+          <strong class="text-slate-900 uppercase">Instrucciones:</strong> ${escapeHtml(m.instructions)}
+        </div>
+
+        <!-- Cuerpo del Cuestionario: Variables, Dimensiones, Ítems y Escala Likert (5 -> 1) -->
+        <div class="space-y-8">
+      `;
+
+      if (project.variables.length === 0) {
+        html += `<p class="text-center text-xs text-slate-400 py-8">No hay variables ni ítems configurados todavía.</p>`;
+      } else {
+        project.variables.forEach((v, vIdx) => {
+          const scaleObj = project.likert.scales[v.scaleId || project.likert.activeScaleId] || project.likert.scales[project.likert.activeScaleId];
+          const orderedOpts = [5, 4, 3, 2, 1].map(val => scaleObj.options.find(o => o.value === val));
+
+          html += `
+            <div>
+              <div class="bg-[#123B68] text-white px-4 py-2 rounded-t-xl font-bold text-sm">
+                VARIABLE ${vIdx + 1}: ${escapeHtml(v.name)}
+              </div>
+
+              <!-- Leyenda de Escala Likert 5 -> 1 -->
+              <div class="grid grid-cols-5 bg-[#E7F6FC] border-x border-b border-slate-300 text-center py-2 px-1 text-[11px] font-semibold text-[#123B68]">
+                ${orderedOpts.map(o => `<div><strong>${o.value}</strong> = ${escapeHtml(o.label)}</div>`).join('')}
+              </div>
+
+              <table class="w-full border-collapse border border-slate-300 text-xs">
+                <thead>
+                  <tr class="bg-slate-100 text-slate-800">
+                    <th class="border border-slate-300 p-2 w-10 text-center">N°</th>
+                    <th class="border border-slate-300 p-2 text-left">Dimensión / Ítems</th>
+                    ${orderedOpts.map(o => `<th class="border border-slate-300 p-2 w-12 text-center font-bold">${o.value}</th>`).join('')}
+                  </tr>
+                </thead>
+                <tbody>
+                  ${v.dimensions.map((d, dIdx) => `
+                    <tr class="bg-slate-50 font-bold text-[#1769AA]">
+                      <td colspan="7" class="border border-slate-300 px-3 py-1.5">
+                        Dimensión ${vIdx + 1}.${dIdx + 1}: ${escapeHtml(d.name)}
+                      </td>
+                    </tr>
+                    ${d.items.map(it => {
+                      itemCounter++;
+                      return `
+                        <tr>
+                          <td class="border border-slate-300 p-2 text-center font-semibold">${itemCounter}</td>
+                          <td class="border border-slate-300 p-2">${escapeHtml(it.text || '(Ítem sin redactar)')}</td>
+                          ${orderedOpts.map(() => `<td class="border border-slate-300 p-2 text-center text-slate-400">○</td>`).join('')}
+                        </tr>
+                      `;
+                    }).join('')}
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `;
+        });
+      }
+
+      html += `
+        </div>
+        <div class="mt-8 pt-4 border-t border-slate-300 text-center text-xs font-semibold text-slate-700">
+          Muchas gracias por su valiosa colaboración en esta investigación.
+        </div>
+      `;
+
+      area.innerHTML = html;
+    }
+
+    // A. EXPORTACIÓN REAL A WORD (.doc compatible directamente con Microsoft Word)
+    function exportToWordDoc() {
+      const m = project.meta;
+      const c = project.consent;
+      let itemCounter = 0;
+
+      let docHtml = `
+        <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+        <head><meta charset='utf-8'><title>${escapeHtml(m.instrumentTitle || 'Instrumento')}</title>
+        <style>
+          body { font-family: 'Calibri', 'Arial', sans-serif; font-size: 11pt; color: #111827; line-height: 1.4; }
+          .header { text-align: center; border-bottom: 2px solid #123B68; padding-bottom: 12px; margin-bottom: 16px; }
+          .inst { font-size: 13pt; font-weight: bold; color: #123B68; text-transform: uppercase; }
+          .fac { font-size: 11pt; color: #1769AA; font-weight: bold; }
+          .title { font-size: 14pt; font-weight: bold; margin-top: 10px; text-transform: uppercase; }
+          table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
+          th, td { border: 1px solid #64748B; padding: 6px 8px; font-size: 10pt; }
+          th { background-color: #E7F6FC; color: #123B68; font-weight: bold; }
+          .var-bar { background-color: #123B68; color: #FFFFFF; font-weight: bold; padding: 7px 10px; font-size: 11pt; }
+          .dim-row { background-color: #F3FAFE; font-weight: bold; color: #1769AA; }
+          .box { border: 1px solid #94a3b8; background-color: #F8FAFC; padding: 10px; margin-bottom: 14px; font-size: 10pt; }
+        </style>
+        </head><body>
+        <div class="header">
+          <div class="inst">${escapeHtml(m.institution)}</div>
+          <div class="fac">${escapeHtml(m.faculty)}</div>
+          <div class="title">${escapeHtml(m.instrumentTitle || 'INSTRUMENTO DE RECOLECCIÓN DE DATOS')}</div>
+          ${m.researchName ? `<p><strong>Investigación:</strong> ${escapeHtml(m.researchName)}</p>` : ''}
+          <p style="font-size:9.5pt; color:#475569;">
+            ${m.author ? `<strong>Autor:</strong> ${escapeHtml(m.author)} &nbsp;|&nbsp; ` : ''}
+            ${m.location ? `<strong>Lugar:</strong> ${escapeHtml(m.location)} &nbsp;|&nbsp; ` : ''}
+            ${m.date ? `<strong>Fecha:</strong> ${escapeHtml(m.date)}` : ''}
+          </p>
+        </div>
+      `;
+
+      if (m.instrumentObjective) {
+        docHtml += `<div class="box"><strong>OBJETIVO DEL INSTRUMENTO:</strong> ${escapeHtml(m.instrumentObjective)}</div>`;
+      }
+
+      if (c.requirement !== 'no_requerido') {
+        docHtml += `
+          <div class="box">
+            <strong>CONSENTIMIENTO INFORMADO</strong><br/>
+            ${escapeHtml(c.presentation)} ${escapeHtml(c.purpose)}<br/>
+            ${escapeHtml(c.voluntary)} ${escapeHtml(c.confidentiality)} ${escapeHtml(c.dataTreatment)} ${escapeHtml(c.academicUse)} ${escapeHtml(c.rightToWithdraw)}<br/>
+            ${c.contact ? `<strong>Contacto:</strong> ${escapeHtml(c.contact)}<br/>` : ''}
+            <br/><strong>[ &nbsp;&nbsp; ] He leído y acepto participar voluntariamente en esta investigación.</strong>
+          </div>
+        `;
+      }
+
+      if (project.demographics.length > 0) {
+        docHtml += `<h3>DATOS GENERALES / SOCIODEMOGRÁFICOS</h3><table><tr><th>N°</th><th>Dato solicitado</th><th>Respuesta / Alternativas</th></tr>`;
+        project.demographics.forEach((dem, i) => {
+          const resp = ['radio', 'checkbox', 'select'].includes(dem.type)
+            ? dem.options.map(o => `( &nbsp; ) ${escapeHtml(o)}`).join(' &nbsp;&nbsp; ')
+            : '______________________________';
+          docHtml += `<tr><td style="text-align:center; width:35px;">${i + 1}</td><td>${escapeHtml(dem.label)}</td><td>${resp}</td></tr>`;
+        });
+        docHtml += `</table>`;
+      }
+
+      docHtml += `<div class="box"><strong>INSTRUCCIONES:</strong> ${escapeHtml(m.instructions)}</div>`;
+
+      project.variables.forEach((v, vIdx) => {
+        const scaleObj = project.likert.scales[v.scaleId || project.likert.activeScaleId] || project.likert.scales[project.likert.activeScaleId];
+        const orderedOpts = [5, 4, 3, 2, 1].map(val => scaleObj.options.find(o => o.value === val));
+
+        docHtml += `<div class="var-bar">VARIABLE ${vIdx + 1}: ${escapeHtml(v.name)}</div>`;
+        docHtml += `<p style="font-size:9.5pt; margin:4px 0 8px 0;"><strong>Escala de valoración:</strong> ${orderedOpts.map(o => `<strong>${o.value}</strong> = ${escapeHtml(o.label)}`).join(' &nbsp;|&nbsp; ')}</p>`;
+        docHtml += `<table><tr><th style="width:35px;">N°</th><th>Dimensión / Enunciado del Ítem</th>${orderedOpts.map(o => `<th style="width:42px; text-align:center;">${o.value}</th>`).join('')}</tr>`;
+
+        v.dimensions.forEach((d, dIdx) => {
+          docHtml += `<tr class="dim-row"><td colspan="7">Dimensión ${vIdx + 1}.${dIdx + 1}: ${escapeHtml(d.name)}</td></tr>`;
+          d.items.forEach(it => {
+            itemCounter++;
+            docHtml += `<tr><td style="text-align:center;">${itemCounter}</td><td>${escapeHtml(it.text)}</td>${orderedOpts.map(() => `<td style="text-align:center;"></td>`).join('')}</tr>`;
+          });
+        });
+        docHtml += `</table>`;
+      });
+
+      docHtml += `<p style="text-align:center; font-weight:bold; margin-top:20px;">Muchas gracias por su participación.</p></body></html>`;
+
+      const blob = new Blob(['\ufeff', docHtml], { type: 'application/msword' });
+      const fileName = sanitizeFilename(m.instrumentTitle || 'Instrumento_UNASAM') + '.doc';
+      triggerDownload(blob, fileName);
+      showToast('Documento Word descargado correctamente.', 'success');
+    }
+
+    // B. EXPORTACIÓN PDF MEDIANTE IMPRESIÓN LIMPIA
+    function exportToPDFPrint() {
+      renderDocumentPreview();
+      window.print();
+    }
+
+    // C. EXPORTACIÓN REAL EXCEL (.xlsx con SheetJS)
+    function exportToExcel() {
+      const wb = XLSX.utils.book_new();
+      const matrixRows = [];
+      let itemCounter = 0;
+
+      project.variables.forEach(v => {
+        const scaleObj = project.likert.scales[v.scaleId || project.likert.activeScaleId] || project.likert.scales[project.likert.activeScaleId];
+        const orderedOpts = [5, 4, 3, 2, 1].map(val => scaleObj.options.find(o => o.value === val));
+        const scaleSummary = orderedOpts.map(o => `${o.value}:${o.label}`).join(' | ');
+
+        v.dimensions.forEach(d => {
+          d.items.forEach(it => {
+            itemCounter++;
+            const indObj = d.indicators.find(i => i.id === it.indicatorId);
+            matrixRows.push({
+              'N° Ítem': itemCounter,
+              'Variable': v.name,
+              'Tipo Variable': v.type,
+              'Definición Conceptual': v.conceptualDef,
+              'Definición Operacional': v.operationalDef,
+              'Dimensión': d.name,
+              'Indicador': indObj ? indObj.name : '',
+              'Enunciado del Ítem': it.text,
+              'Escala Likert (5 a 1)': scaleSummary,
+              'Valor 5': orderedOpts[0].label,
+              'Valor 4': orderedOpts[1].label,
+              'Valor 3': orderedOpts[2].label,
+              'Valor 2': orderedOpts[3].label,
+              'Valor 1': orderedOpts[4].label
+            });
+          });
+        });
+      });
+
+      const wsMatrix = XLSX.utils.json_to_sheet(matrixRows.length > 0 ? matrixRows : [{ Mensaje: 'Sin ítems registrados' }]);
+      XLSX.utils.book_append_sheet(wb, wsMatrix, 'Matriz_Operacionalizacion');
+
+      const metaRows = Object.entries(project.meta).map(([k, v]) => ({ Campo: k, Valor: v }));
+      const wsMeta = XLSX.utils.json_to_sheet(metaRows);
+      XLSX.utils.book_append_sheet(wb, wsMeta, 'Datos_Generales');
+
+      const fileName = sanitizeFilename(project.meta.instrumentTitle || 'Instrumento_UNASAM') + '.xlsx';
+      XLSX.writeFile(wb, fileName);
+      showToast('Archivo Excel (.xlsx) descargado.', 'success');
+    }
+
+    // D. EXPORTACIÓN REAL CSV (UTF-8 con BOM usando PapaParse)
+    function exportToCSV() {
+      const rows = [];
+      let itemCounter = 0;
+
+      project.variables.forEach(v => {
+        const scaleObj = project.likert.scales[v.scaleId || project.likert.activeScaleId] || project.likert.scales[project.likert.activeScaleId];
+        const orderedOpts = [5, 4, 3, 2, 1].map(val => scaleObj.options.find(o => o.value === val));
+
+        v.dimensions.forEach(d => {
+          d.items.forEach(it => {
+            itemCounter++;
+            const indObj = d.indicators.find(i => i.id === it.indicatorId);
+            rows.push({
+              Numero: itemCounter,
+              Variable: v.name,
+              Dimension: d.name,
+              Indicador: indObj ? indObj.name : '',
+              Item: it.text,
+              Escala: scaleObj.name,
+              V5: orderedOpts[0].label,
+              V4: orderedOpts[1].label,
+              V3: orderedOpts[2].label,
+              V2: orderedOpts[3].label,
+              V1: orderedOpts[4].label
+            });
+          });
+        });
+      });
+
+      const csv = Papa.unparse(rows);
+      const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+      const fileName = sanitizeFilename(project.meta.instrumentTitle || 'Instrumento_UNASAM') + '.csv';
+      triggerDownload(blob, fileName);
+      showToast('Archivo CSV descargado.', 'success');
+    }
+
+    // -------------------------------------------------------------------------
+    // 12. ETAPA 7: GENERADOR DINÁMICO REAL DE GOOGLE APPS SCRIPT (.gs)
+    // -------------------------------------------------------------------------
+    function generateAppsScriptString() {
+      const m = project.meta;
+      const c = project.consent;
+      const title = m.instrumentTitle || 'Instrumento de Investigación - UNASAM';
+      const descParts = [];
+      if (m.institution) descParts.push(m.institution);
+      if (m.faculty) descParts.push(m.faculty);
+      if (m.researchName) descParts.push('Investigación: ' + m.researchName);
+      if (m.instrumentObjective) descParts.push('Objetivo: ' + m.instrumentObjective);
+      if (m.instructions) descParts.push('Instrucciones: ' + m.instructions);
+
+      let script = `/**
+ * GENERADOR AUTOMÁTICO DE GOOGLE FORMS - UNASAM
+ * Instrumento: ${title.replace(/\*\//g, '')}
+ * Instrucciones: Pegar en script.google.com y ejecutar crearInstrumentoUNASAM()
+ */
+function crearInstrumentoUNASAM() {
+  var form = FormApp.create(${JSON.stringify(title)});
+  form.setDescription(${JSON.stringify(descParts.join('\n\n'))});
+  form.setProgressBar(true);
+`;
+
+      // Consentimiento informado
+      if (c.requirement !== 'no_requerido') {
+        const consentText = `${c.presentation}\n${c.purpose}\n${c.voluntary} ${c.confidentiality} ${c.dataTreatment} ${c.academicUse}\n${c.rightToWithdraw}${c.contact ? '\nContacto: ' + c.contact : ''}`;
+        script += `
+  // Sección de Consentimiento Informado
+  form.addSectionHeaderItem()
+    .setTitle('Consentimiento Informado')
+    .setHelpText(${JSON.stringify(consentText)});
+  var consentItem = form.addMultipleChoiceItem();
+  consentItem.setTitle('Declaración de consentimiento')
+    .setChoiceValues(['He leído y acepto participar voluntariamente en esta investigación.'])
+    .setRequired(${c.requirement === 'obligatorio' ? 'true' : 'false'});
+`;
+      }
+
+      // Datos sociodemográficos
+      if (project.demographics.length > 0) {
+        script += `
+  // Sección de Datos Sociodemográficos
+  form.addPageBreakItem().setTitle('Datos Generales / Sociodemográficos');
+`;
+        project.demographics.forEach(dem => {
+          const req = dem.required ? 'true' : 'false';
+          if (dem.type === 'textarea') {
+            script += `  form.addParagraphTextItem().setTitle(${JSON.stringify(dem.label)}).setRequired(${req});\n`;
+          } else if (dem.type === 'radio') {
+            script += `  form.addMultipleChoiceItem().setTitle(${JSON.stringify(dem.label)}).setChoiceValues(${JSON.stringify(dem.options)}).setRequired(${req});\n`;
+          } else if (dem.type === 'checkbox') {
+            script += `  form.addCheckboxItem().setTitle(${JSON.stringify(dem.label)}).setChoiceValues(${JSON.stringify(dem.options)}).setRequired(${req});\n`;
+          } else if (dem.type === 'select') {
+            script += `  form.addListItem().setTitle(${JSON.stringify(dem.label)}).setChoiceValues(${JSON.stringify(dem.options)}).setRequired(${req});\n`;
+          } else if (dem.type === 'date') {
+            script += `  form.addDateItem().setTitle(${JSON.stringify(dem.label)}).setRequired(${req});\n`;
+          } else {
+            script += `  form.addTextItem().setTitle(${JSON.stringify(dem.label)}).setRequired(${req});\n`;
+          }
+        });
+      }
+
+      // Variables, Dimensiones e Ítems con escala estricta 5 -> 4 -> 3 -> 2 -> 1
+      let qNum = 0;
+      project.variables.forEach((v, vIdx) => {
+        const scaleObj = project.likert.scales[v.scaleId || project.likert.activeScaleId] || project.likert.scales[project.likert.activeScaleId];
+        const orderedChoices = [5, 4, 3, 2, 1].map(val => {
+          const opt = scaleObj.options.find(o => o.value === val);
+          return `${opt.value} - ${opt.label}`;
+        });
+
+        v.dimensions.forEach((d, dIdx) => {
+          script += `
+  // Variable ${vIdx + 1}: ${v.name} | Dimensión: ${d.name}
+  form.addPageBreakItem()
+    .setTitle(${JSON.stringify(`Variable: ${v.name} — Dimensión: ${d.name}`)})
+    .setHelpText(${JSON.stringify(d.description || 'Responda según la escala indicada (5 = mayor nivel, 1 = menor nivel).')});
+`;
+          d.items.forEach(it => {
+            qNum++;
+            const qTitle = `${qNum}. ${it.text || 'Ítem ' + qNum}`;
+            script += `  form.addMultipleChoiceItem()
+    .setTitle(${JSON.stringify(qTitle)})
+    .setChoiceValues(${JSON.stringify(orderedChoices)})
+    .setRequired(true);
+`;
+          });
+        });
+      });
+
+      script += `
+  Logger.log('Formulario creado exitosamente.');
+  Logger.log('URL de edición: ' + form.getEditUrl());
+  Logger.log('URL pública para encuestados: ' + form.getPublishedUrl());
+}
+`;
+      return script;
+    }
+
+    function renderAppsScriptStage() {
+      const codeEl = document.getElementById('apps-script-code-output');
+      if (codeEl) {
+        codeEl.textContent = generateAppsScriptString();
+      }
+    }
+
+    function copyAppsScriptCode() {
+      const code = generateAppsScriptString();
+      navigator.clipboard.writeText(code).then(() => {
+        showToast('Código de Google Apps Script copiado al portapapeles.', 'success');
+      });
+    }
+
+    function downloadAppsScriptFile() {
+      const code = generateAppsScriptString();
+      const blob = new Blob([code], { type: 'text/plain;charset=utf-8' });
+      const fileName = sanitizeFilename(project.meta.instrumentTitle || 'Generador_GoogleForm_UNASAM') + '.gs';
+      triggerDownload(blob, fileName);
+      showToast('Archivo .gs descargado.', 'success');
+    }
+
+    // Respaldo JSON
+    function exportProjectJSON() {
+      const blob = new Blob([JSON.stringify(project, null, 2)], { type: 'application/json' });
+      const fileName = sanitizeFilename(project.meta.instrumentTitle || 'Proyecto_UNASAM') + '.json';
+      triggerDownload(blob, fileName);
+      showToast('Respaldo JSON descargado.', 'success');
+    }
+
+    function importProjectJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (!imported.meta || !Array.isArray(imported.variables)) {
+            throw new Error('Estructura de archivo no válida.');
+          }
+          project = imported;
+          triggerAutoSave();
+          renderAll();
+          showToast('Proyecto JSON cargado exitosamente.', 'success');
+        } catch (err) {
+          showToast('No se pudo importar el JSON: ' + err.message, 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    // -------------------------------------------------------------------------
+    // 13. HISTORIAL DE INSTRUMENTOS (LocalStorage persistente)
+    // -------------------------------------------------------------------------
+    function getHistoryList() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_HISTORY_KEY) || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function saveHistoryList(list) {
+      localStorage.setItem(STORAGE_HISTORY_KEY, JSON.stringify(list));
+    }
+
+    function saveCurrentToHistory(notify = false) {
+      const list = getHistoryList();
+      const copy = JSON.parse(JSON.stringify(project));
+      copy.updatedAt = new Date().toISOString();
+      copy.summary = {
+        variables: copy.variables.length,
+        dimensions: countTotalDimensions(),
+        items: countTotalItems(),
+        status: countTotalItems() > 0 && copy.meta.instrumentTitle.trim() ? 'Completado' : 'En proceso'
+      };
+
+      const existingIdx = list.findIndex(item => item.id === copy.id);
+      if (existingIdx !== -1) {
+        list[existingIdx] = copy;
+      } else {
+        list.unshift(copy);
+      }
+      saveHistoryList(list);
+      if (notify) showToast('Instrumento guardado en Mi Historial.', 'success');
+    }
+
+    function openHistoryModal() {
+      renderHistoryList();
+      openModal('history-modal');
+    }
+
+    function renderHistoryList() {
+      const container = document.getElementById('history-list-container');
+      if (!container) return;
+
+      const query = (document.getElementById('history-search')?.value || '').toLowerCase();
+      const statusFilter = document.getElementById('history-filter-status')?.value || 'all';
+      const list = getHistoryList().filter(item => {
+        const title = (item.meta?.instrumentTitle || '').toLowerCase();
+        const research = (item.meta?.researchName || '').toLowerCase();
+        const author = (item.meta?.author || '').toLowerCase();
+        const matchesQuery = !query || title.includes(query) || research.includes(query) || author.includes(query);
+        const st = item.summary?.status || 'En proceso';
+        const matchesStatus = statusFilter === 'all' || st === statusFilter;
+        return matchesQuery && matchesStatus;
+      });
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full text-center py-12 text-slate-500 text-sm">
+            No se encontraron instrumentos guardados en el historial local.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = list.map(item => {
+        const title = item.meta?.instrumentTitle || 'Instrumento sin título';
+        const research = item.meta?.researchName || 'Investigación sin especificar';
+        const created = new Date(item.createdAt).toLocaleDateString();
+        const updated = new Date(item.updatedAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
+        const sum = item.summary || { variables: 0, dimensions: 0, items: 0, status: 'En proceso' };
+
+        return `
+          <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-[#F3FAFE]/60 dark:bg-slate-800/60 flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="font-bold text-sm text-[#123B68] dark:text-white line-clamp-1">${escapeHtml(title)}</h4>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                  sum.status === 'Completado'
+                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300'
+                    : 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300'
+                }">${sum.status}</span>
+              </div>
+              <p class="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 mt-1">${escapeHtml(research)}</p>
+              <div class="mt-2.5 flex flex-wrap gap-2 text-[11px] font-semibold text-[#1769AA] dark:text-[#35BDEB]">
+                <span>Variables: ${sum.variables}</span> •
+                <span>Dimensiones: ${sum.dimensions}</span> •
+                <span>Ítems: ${sum.items}</span>
+              </div>
+              <div class="mt-1.5 text-[10px] text-slate-400">
+                Creado: ${created} | Última mod.: ${updated}
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-200 dark:border-slate-700 flex flex-wrap gap-1.5">
+              <button onclick="loadFromHistory('${item.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#1769AA] text-white hover:bg-[#123B68]">Abrir / Editar</button>
+              <button onclick="duplicateFromHistory('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-300 dark:border-slate-600 hover:bg-white dark:hover:bg-slate-700">Duplicar</button>
+              <button onclick="deleteFromHistory('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 ml-auto">Eliminar</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function loadFromHistory(id) {
+      const list = getHistoryList();
+      const found = list.find(x => x.id === id);
+      if (found) {
+        project = JSON.parse(JSON.stringify(found));
+        triggerAutoSave();
+        renderAll();
+        closeModal('history-modal');
+        showToast('Instrumento cargado desde el historial.', 'success');
+      }
+    }
+
+    function duplicateFromHistory(id) {
+      const list = getHistoryList();
+      const found = list.find(x => x.id === id);
+      if (found) {
+        const dup = JSON.parse(JSON.stringify(found));
+        dup.id = 'inst_' + Date.now();
+        dup.createdAt = new Date().toISOString();
+        dup.updatedAt = dup.createdAt;
+        dup.meta.instrumentTitle = (dup.meta.instrumentTitle || 'Instrumento') + ' (Copia)';
+        list.unshift(dup);
+        saveHistoryList(list);
+        renderHistoryList();
+        showToast('Instrumento duplicado en el historial.', 'success');
+      }
+    }
+
+    function deleteFromHistory(id) {
+      openConfirmDialog('Eliminar del historial', '¿Está seguro de eliminar permanentemente este instrumento de su historial local?', () => {
+        const list = getHistoryList().filter(x => x.id !== id);
+        saveHistoryList(list);
+        renderHistoryList();
+        showToast('Registro eliminado del historial.', 'info');
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 14. ACCIONES GLOBALES: NUEVO REGISTRO, DEMO, LOGO, TEMA Y UTILIDADES
+    // -------------------------------------------------------------------------
+    function createNewProjectWithConfirm() {
+      openConfirmDialog('Nuevo registro de instrumento', 'Se limpiará el área de trabajo actual para iniciar un instrumento en blanco. Si desea conservar sus cambios actuales, guárdelos antes en el historial.', () => {
+        project = createEmptyProject();
+        triggerAutoSave();
+        renderAll();
+        goToStage(1);
+        showToast('Nuevo registro iniciado.', 'info');
+      });
+    }
+
+    function loadDemoProjectWithConfirm() {
+      openConfirmDialog('Cargar Proyecto de Ejemplo', 'Se cargará un instrumento académico ilustrativo completo (2 variables, 3 dimensiones por variable, 2 indicadores por dimensión, 12 ítems, escala Likert 5-1, consentimiento y datos sociodemográficos).', () => {
+        project = buildDemoProject();
+        triggerAutoSave();
+        renderAll();
+        goToStage(2);
+        showToast('Proyecto de ejemplo cargado.', 'success');
+      });
+    }
+
+    function handleLogoUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const dataUrl = e.target.result;
+        localStorage.setItem(STORAGE_LOGO_KEY, dataUrl);
+        applyLogoDataUrl(dataUrl);
+        showToast('Logotipo institucional actualizado.', 'success');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function loadSavedLogo() {
+      const saved = localStorage.getItem(STORAGE_LOGO_KEY);
+      if (saved) applyLogoDataUrl(saved);
+    }
+
+    function applyLogoDataUrl(url) {
+      const img = document.getElementById('institutional-logo-img');
+      const ph = document.getElementById('institutional-logo-placeholder');
+      if (img && ph) {
+        img.src = url;
+        img.classList.remove('hidden');
+        ph.classList.add('hidden');
+      }
+    }
+
+    // Tema claro / oscuro
+    function toggleDarkMode() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem('unasam_theme', isDark ? 'dark' : 'light');
+      updateThemeIcon(isDark);
+    }
+
+    function loadThemePreference() {
+      const saved = localStorage.getItem('unasam_theme');
+      const isDark = saved === 'dark';
+      if (isDark) document.documentElement.classList.add('dark');
+      updateThemeIcon(isDark);
+    }
+
+    function updateThemeIcon(isDark) {
+      const btn = document.getElementById('theme-toggle-btn');
+      if (btn) {
+        btn.innerHTML = isDark ? '<i data-lucide="sun" class="w-4 h-4 text-amber-300"></i>' : '<i data-lucide="moon" class="w-4 h-4"></i>';
+        lucide.createIcons();
+      }
+    }
+
+    // Pie de página configurable
+    function toggleFooterEdit() {
+      document.getElementById('footer-repo-display').classList.toggle('hidden');
+      document.getElementById('footer-repo-form').classList.toggle('hidden');
+    }
+
+    function loadFooterConfig() {
+      try {
+        const cfg = JSON.parse(localStorage.getItem(STORAGE_FOOTER_KEY) || '{}');
+        const fields = {
+          faculty: cfg.faculty || 'Administración y Turismo',
+          school: cfg.school || 'Escuela Profesional de Administración',
+          author: cfg.author || 'Equipo de Investigación',
+          year: cfg.year || '2026',
+          repo: cfg.repo || 'Repositorio Institucional UNASAM'
+        };
+        document.getElementById('f-disp-faculty').textContent = fields.faculty;
+        document.getElementById('f-disp-school').textContent = fields.school;
+        document.getElementById('f-disp-author').textContent = fields.author;
+        document.getElementById('f-disp-year').textContent = fields.year;
+        document.getElementById('f-disp-repo').textContent = fields.repo;
+
+        document.getElementById('f-in-faculty').value = fields.faculty;
+        document.getElementById('f-in-school').value = fields.school;
+        document.getElementById('f-in-author').value = fields.author;
+        document.getElementById('f-in-year').value = fields.year;
+        document.getElementById('f-in-repo').value = fields.repo;
+      } catch {}
+    }
+
+    function saveFooterConfig() {
+      const cfg = {
+        faculty: document.getElementById('f-in-faculty').value,
+        school: document.getElementById('f-in-school').value,
+        author: document.getElementById('f-in-author').value,
+        year: document.getElementById('f-in-year').value,
+        repo: document.getElementById('f-in-repo').value,
+      };
+      localStorage.setItem(STORAGE_FOOTER_KEY, JSON.stringify(cfg));
+      loadFooterConfig();
+    }
+
+    // Modales y Confirmación personalizada
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+        lucide.createIcons();
+      }
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }
+    }
+
+    function openConfirmDialog(title, message, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+
+      const okBtn = document.getElementById('confirm-ok-btn');
+      const cancelBtn = document.getElementById('confirm-cancel-btn');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+
+      okBtn.onclick = () => {
+        cleanup();
+        onConfirm();
+      };
+      cancelBtn.onclick = cleanup;
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-[#123B68] border-[#35BDEB] text-white',
+        warning: 'bg-amber-600 border-amber-300 text-white',
+        error: 'bg-red-600 border-red-300 text-white',
+        info: 'bg-slate-800 border-slate-600 text-white'
+      };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs font-medium flex items-center justify-between gap-3 fade-in ${colors[type] || colors.info}`;
+      toast.innerHTML = `<span>${escapeHtml(msg)}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function triggerDownload(blob, fileName) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function sanitizeFilename(name) {
+      return name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9_\-]/g, '_').slice(0, 60);
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>
